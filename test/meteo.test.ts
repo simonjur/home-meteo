@@ -42,8 +42,19 @@ test('reads a Prometheus value and ignores empty or NaN results', () => {
 test.each([
   [1072, 1448, 810], // full Kindle screen
   [1072, 1226, 686], // with browser bars
-  [1448, 1072, 650], // landscape: shortest layout, centered
 ])('fits a %i x %i viewport', (width, height, units) => {
   const state = { now: new Date(), timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'NO DATA' };
   expect(renderScreen(state, { width, height })).toContain(`viewBox="0 0 600 ${units}"`);
+});
+
+test.each([
+  [1448, 1072, 0, '0 0 900 666'], // browser turns the page itself
+  [1072, 1448, 90, '0 0 666 900'], // browser stays in portrait, page is rotated
+  [1072, 1226, 270, '0 0 787 900'],
+] as const)('uses the landscape layout for %i x %i rotated by %i', (width, height, rotation, viewBox) => {
+  const state = { now: new Date(), timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'NO DATA' };
+  const svg = renderScreen(state, { width, height }, rotation);
+  expect(svg).toContain(`viewBox="${viewBox}"`);
+  expect(svg.includes('rotate(')).toBe(rotation !== 0);
+  expect(svg).not.toMatch(/NaN|undefined|Infinity/);
 });

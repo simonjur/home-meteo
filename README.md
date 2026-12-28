@@ -1,11 +1,27 @@
 # Home kindle meteostation
 
-A small, TypeScript server without runtime dependencies that shows a black and white weather station on a Kindle browser.
+A small TypeScript server without runtime dependencies that shows a black and white weather station on a Kindle browser.
 
 ## Run
 
+Create the configuration first:
+
 ```sh
 cp .env.example .env   # then edit it
+```
+
+With Docker Compose:
+
+```sh
+cp docker-compose.example.yml docker-compose.yml
+docker compose up -d
+```
+
+To update to the newest image, run `docker compose pull && docker compose up -d`.
+
+With plain Docker:
+
+```sh
 docker run -d --name meteo --restart unless-stopped -p 3000:3000 \
   --env-file .env \
   ghcr.io/simonjur/home-meteo:latest
@@ -18,14 +34,21 @@ Then open `http://<server-ip>:3000/` on the Kindle. Without Docker: `npm start`,
 | `CITY`, `COUNTRY` | Location for online weather from [Open-Meteo](https://open-meteo.com/), default `Litomyšl`, `CZ` (two-letter country code) |
 | `LATITUDE`, `LONGITUDE` | Optional exact location, used instead of the city |
 | `TZ` | Time zone of the clock, default `Europe/Prague` |
-| `PORT` | Listening port, default `3000` |
+| `PORT` | Listening port, default `3000`. With Docker Compose, the port on the host |
 | `PROMETHEUS_URL` | Optional Prometheus server without login, for example `http://192.168.1.10:9090` |
 | `PROM_IN_TEMPERATURE`, `PROM_IN_HUMIDITY`, `PROM_OUT_TEMPERATURE`, `PROM_OUT_HUMIDITY` | PromQL query for each value, in °C and % |
 | `DEMO=1` | Show sample data |
 
 ## Kindle
 
-The layout targets the Kindle 11th generation (1072 x 1448) in portrait and adapts to the height left by the browser bars. Open `/device` on the Kindle to see the size and browser it reports.
+The layout targets the Kindle 11th generation (1072 x 1448) and adapts to the height left by the browser bars. Open `/device` on the Kindle to see the size and browser it reports.
+
+### Landscape
+
+The layout switches to two columns when the browser window is wider than it is tall. If the Kindle browser stays in portrait when you turn the device, rotate the page itself:
+
+- `http://<server-ip>:3000/?rotate=90`: turn the Kindle counterclockwise
+- `http://<server-ip>:3000/?rotate=270`: turn the Kindle clockwise
 
 ## Development
 

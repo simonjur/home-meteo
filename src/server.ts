@@ -2,7 +2,7 @@ import http from 'node:http';
 import { startPrometheus } from './prometheus.ts';
 import type { PrometheusValues } from './prometheus.ts';
 import { renderDevicePage, renderPage, renderScreen } from './render.ts';
-import type { Reading, ScreenState, Viewport } from './render.ts';
+import type { Reading, Rotation, ScreenState, Viewport } from './render.ts';
 import { startWeather } from './weather.ts';
 import type { Weather } from './weather.ts';
 
@@ -91,8 +91,12 @@ function parseReading(body: string): StoredReading {
   return { temperature, humidity, receivedAt: Date.now() };
 }
 
-function parseViewport(url: string): Viewport | undefined {
-  const query = new URLSearchParams(url.split('?')[1]);
+function parseRotation(query: URLSearchParams): Rotation {
+  const value = query.get('rotate');
+  return value === '90' ? 90 : value === '270' ? 270 : 0;
+}
+
+function parseViewport(query: URLSearchParams): Viewport | undefined {
   const width = Number(query.get('w'));
   const height = Number(query.get('h'));
   return isInRange(width, 1, 10000) && isInRange(height, 1, 10000) ? { width, height } : undefined;
@@ -112,7 +116,8 @@ const server = http.createServer(async (request, response) => {
     response.writeHead(status, { 'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': 'no-store' });
     response.end(body);
   };
-  const path = (request.url ?? '/').split('?')[0];
+  const [path, search] = (request.url ?? '/').split('?');
+  const query = new URLSearchParams(search);
   const sensor = path === '/api/readings/in' ? 'in' : path === '/api/readings/out' ? 'out' : null;
 
   try {
@@ -124,8 +129,8 @@ const server = http.createServer(async (request, response) => {
       }
       return send(200, 'application/json', '{"ok":true}');
     }
-    if (request.method === 'GET' && path === '/') return send(200, 'text/html', renderPage(getState()));
-    if (request.method === 'GET' && path === '/screen') return send(200, 'text/html', renderScreen(getState(), parseViewport(request.url ?? '')));
+    if (request.method === 'GET' && path === '/') return send(200, 'text/html', renderPage(getState(), parseRotation(query)));
+    if (request.method === 'GET' && path === '/screen') return send(200, 'text/html', renderScreen(getState(), parseViewport(query), parseRotation(query)));
     if (request.method === 'GET' && path === '/device') return send(200, 'text/html', renderDevicePage());
     if (request.method === 'GET' && path === '/health') return send(200, 'text/plain', 'ok');
     return send(404, 'text/plain', 'Not found');

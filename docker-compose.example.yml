@@ -1,0 +1,14 @@
+# Copy to docker-compose.yml, create .env from .env.example, then: docker compose up -d
+services:
+  meteo:
+    image: ghcr.io/simonjur/home-meteo:latest
+    # To build from source instead of using the published image:
+    # build: .
+    container_name: meteo
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # The container always listens on 3000; PORT in .env sets the port on the host.
+      PORT: 3000
+    ports:
+      - "${PORT:-3000}:3000"

@@ -18,8 +18,6 @@ export interface ScreenState {
 
 type Maybe<T> = T | null | undefined;
 
-const WIDTH = 600;
-
 export interface Viewport {
   width: number;
   height: number;
@@ -28,9 +26,15 @@ export interface Viewport {
 // Kindle 11th generation: 1072 x 1448 pixels, less an estimated 222 pixels for the
 // browser bars. Used only for the first paint; the page then reports its real size.
 const DEFAULT_VIEWPORT: Viewport = { width: 1072, height: 1226 };
-const FIXED_HEIGHT = 584; // all sections without gaps and pressure bars
-const MIN_HEIGHT = 650;
-const MAX_HEIGHT = 900;
+
+// Degrees clockwise, for browsers that stay in portrait when the device is turned.
+export type Rotation = 0 | 90 | 270;
+
+// Sizes in drawing units. The fixed height is the sum of all sections without gaps
+// (landscape: of the left column).
+const PORTRAIT = { width: 600, fixedHeight: 584, minHeight: 650, maxHeight: 900 };
+const LANDSCAPE = { width: 900, fixedHeight: 378, minHeight: 430, maxHeight: 850 };
+const NO_HISTORY = Array<null>(9).fill(null);
 
 /* ---------- seven-segment digits (each digit is 50 x 100 units) ---------- */
 
@@ -52,7 +56,7 @@ const DOT_ADVANCE = 24;
 
 const advance = (char: string) => (char === '.' || char === ':' ? DOT_ADVANCE : DIGIT_ADVANCE);
 
-function digits(value: string, x: number, y: number, height: number, align: 'left' | 'right' = 'left'): string {
+function digits(value: string, x: number, y: number, height: number, align: 'left' | 'right' = 'left', stretch = 0): string {
   const scale = height / 100;
   const chars = value.split('');
   const width = chars.reduce((sum, char) => sum + advance(char), 0) * scale;
@@ -71,7 +75,7 @@ function digits(value: string, x: number, y: number, height: number, align: 'lef
     offset += advance(char);
   }
   const left = align === 'right' ? x - width : x;
-  return `<g transform="translate(${left} ${y}) scale(${scale})" shape-rendering="crispEdges">${shapes}</g>`;
+  return `<g transform="translate(${left} ${y}) scale(${scale} ${(height + stretch) / 100})" shape-rendering="crispEdges">${shapes}</g>`;
 }
 
 /* ---------- small helpers ---------- */
@@ -134,70 +138,86 @@ function weatherBox(condition: Maybe<Condition>, x: number, y: number): string {
 
 /* ---------- display sections ---------- */
 
-function clock(now: Date, timeZone: string): string {
+function clock(now: Date, timeZone: string, stretch = 0): string {
   const parts: Partial<Record<Intl.DateTimeFormatPartTypes, string>> = {};
   new Intl.DateTimeFormat('en-GB', {
     timeZone, hourCycle: 'h23', weekday: 'short', day: '2-digit', month: '2-digit',
     year: 'numeric', hour: '2-digit', minute: '2-digit',
   }).formatToParts(now).forEach(({ type, value }) => { parts[type] = value; });
 
-  return box(8, 0, 584, 120)
+  return box(8, 0, 584, 120 + stretch)
     + text('TIME', 22, 26, 18)
-    + digits(`${parts.hour}:${parts.minute}`, 90, 20, 84)
+    + digits(`${parts.hour}:${parts.minute}`, 90, 20, 84, 'left', stretch)
     + text((parts.weekday ?? '').toUpperCase(), 578, 50, 40, 'end')
-    + digits(`${parts.day}.${parts.month}.${parts.year}`, 580, 68, 36, 'right');
+    + digits(`${parts.day}.${parts.month}.${parts.year}`, 580, 68 + stretch, 36, 'right');
 }
 
-function climate(label: string, reading: Partial<Reading>): string {
+function climate(label: string, reading: Partial<Reading>, stretch = 0): string {
   return box(8, 4, 66, 34)
     + text(label, 41, 29, 22, 'middle')
     + text('HUMIDITY', 100, 16, 16)
-    + digits(format(reading.humidity), 100, 26, 84)
+    + digits(format(reading.humidity), 100, 26, 84, 'left', stretch)
     + text('%', 266, 48, 26)
-    + text('RH', 266, 109, 18)
+    + text('RH', 266, 109 + stretch, 18)
     + text('TEMP', 540, 16, 16, 'end')
-    + digits(format(reading.temperature, 1), 550, 26, 84, 'right')
+    + digits(format(reading.temperature, 1), 550, 26, 84, 'right', stretch)
     + text('°C', 554, 48, 26);
 }
 
-function pressureHistory(history: (number | null)[], pitch: number): string {
+function pressureHistory(history: (number | null)[], pitch: number, left: number, columnPitch: number): string {
   const values = history.filter(isNumber);
   const min = Math.min(...values);
   // At least 1 hPa per block, so tiny changes do not look like a storm.
   const step = Math.max(1, (Math.max(...values) - min) / 7);
   return history.map((value, index) => {
-    const x = 12 + index * 64.5;
+    const x = left + index * columnPitch;
+    const isLabelled = columnPitch > 45 || index % 2 === 0; // no room for all labels in narrow columns
     const hours = (history.length - 1 - index) * 3;
     const blocks = isNumber(value) ? 1 + Math.round((value - min) / step) : 0;
     let column = '';
     for (let i = 0; i < blocks; i += 1) {
-      column += `<rect x="${x}" y="${((7 - i) * pitch).toFixed(1)}" width="60" height="${(pitch * 0.75).toFixed(1)}"/>`;
+      column += `<rect x="${x}" y="${((7 - i) * pitch).toFixed(1)}" width="${columnPitch - 4.5}" height="${(pitch * 0.75).toFixed(1)}"/>`;
     }
-    return column + text(hours ? `-${hours}h` : '0h', x + 30, pitch * 8 + 15, 16, 'middle');
+    return isLabelled
+      ? column + text(hours ? `-${hours}h` : '0h', x + (columnPitch - 4.5) / 2, pitch * 8 + 15, 16, 'middle')
+      : column;
   }).join('');
 }
 
-// Spare height is shared between the gaps and the pressure bars.
-function renderParts(state: ScreenState, height: number): string[] {
-  const { now, timeZone, indoor, outdoor, weather, outdoorSource } = state;
-  const spare = (height - FIXED_HEIGHT) / 8;
-  const gap = spare * 0.45;
-  const blockPitch = spare - gap;
+const translate = (x: number, y: number, content: string) =>
+  `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">${content}</g>`;
 
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+function sourceBar({ outdoorSource, weather }: ScreenState): string {
+  return box(8, 0, 584, 38)
+    + text(`OUT: ${outdoorSource}`, 22, 26, 20)
+    + text(`24h  MIN ${format(weather.min, 1)}°  MAX ${format(weather.max, 1)}°`, 578, 26, 20, 'end');
+}
+
+// Returns a function that places sections below each other, starting at x.
+function stack(x: number, gap: number) {
   let top = gap;
-  const place = (sectionHeight: number, content: string) => {
-    const part = `<g transform="translate(0 ${top.toFixed(1)})">${content}</g>`;
-    top += sectionHeight + gap;
+  return (height: number, content: string) => {
+    const part = translate(x, top, content);
+    top += height + gap;
     return part;
   };
+}
+
+// One column. Spare height is shared between the gaps and the pressure bars.
+function portraitParts(state: ScreenState, height: number): string[] {
+  const { now, timeZone, indoor, outdoor, weather } = state;
+  const spare = (height - PORTRAIT.fixedHeight) / 8;
+  const gap = spare * 0.45;
+  const blockPitch = spare - gap;
+  const place = stack(0, gap);
   const arrow = (x: number) => `<polygon points="${x},42 ${x + 30},65 ${x},88 ${x + 10},65"/>`;
 
   return [
     place(120, clock(now, timeZone)),
     place(110, climate('IN', indoor)),
-    place(38, box(8, 0, 584, 38)
-      + text(`OUT: ${outdoorSource}`, 22, 26, 20)
-      + text(`24h  MIN ${format(weather.min, 1)}°  MAX ${format(weather.max, 1)}°`, 578, 26, 20, 'end')),
+    place(38, sourceBar(state)),
     place(110, climate('OUT', outdoor)),
     place(130, weatherBox(weather.now, 8, 0)
       + text('NOW', 150, 20, 18)
@@ -208,16 +228,51 @@ function renderParts(state: ScreenState, height: number): string[] {
       + text('HISTORY', 12, 42, 18)
       + digits(format(weather.pressure, 1), 480, 0, 56, 'right')
       + text('hPa', 490, 56, 22)),
-    place(blockPitch * 8 + 20, pressureHistory(weather.history || Array<null>(9).fill(null), blockPitch)),
+    place(blockPitch * 8 + 20, pressureHistory(weather.history || NO_HISTORY, blockPitch, 12, 64.5)),
   ];
 }
 
-export function renderScreen(state: ScreenState, viewport?: Viewport): string {
-  const { width, height } = viewport ?? DEFAULT_VIEWPORT;
-  const units = Math.round(Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, (WIDTH * height) / width)));
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 ${WIDTH} ${units}" preserveAspectRatio="xMidYMid meet" font-family="Amazon Ember, Helvetica, Arial, sans-serif" fill="#000">`
-    + renderParts(state, units).map((part) => `<g class="part">${part}</g>`).join('')
-    + '</svg>';
+// Two columns: readings on the left, forecast and pressure on the right. Spare height
+// makes the digits taller first and then widens the gaps.
+function landscapeParts(state: ScreenState, height: number): string[] {
+  const { now, timeZone, indoor, outdoor, weather } = state;
+  const spare = height - LANDSCAPE.fixedHeight;
+  const stretch = clamp((spare - 5 * 12) / 3, 0, 70);
+  const gap = (spare - 3 * stretch) / 5;
+  const blockPitch = (height - 254 - 4 * gap) / 8;
+  const placeLeft = stack(0, gap);
+  const placeRight = stack(604, gap);
+
+  return [
+    placeLeft(120 + stretch, clock(now, timeZone, stretch)),
+    placeLeft(110 + stretch, climate('IN', indoor, stretch)),
+    placeLeft(38, sourceBar(state)),
+    placeLeft(110 + stretch, climate('OUT', outdoor, stretch)),
+    placeRight(154, text('NOW', 65, 14, 18, 'middle')
+      + text('+12h', 223, 14, 18, 'middle')
+      + weatherBox(weather.now, 0, 24)
+      + '<polygon points="137,74 152,89 137,104 142,89"/>'
+      + weatherBox(weather.next, 158, 24)),
+    placeRight(80, text('PRESSURE', 0, 14, 18)
+      + digits(format(weather.pressure, 1), 216, 24, 56, 'right')
+      + text('hPa', 226, 80, 22)),
+    placeRight(blockPitch * 8 + 20, pressureHistory(weather.history || NO_HISTORY, blockPitch, 0, 32)),
+  ];
+}
+
+export function renderScreen(state: ScreenState, viewport = DEFAULT_VIEWPORT, rotation: Rotation = 0): string {
+  const [across, down] = rotation ? [viewport.height, viewport.width] : [viewport.width, viewport.height];
+  const layout = across > down ? LANDSCAPE : PORTRAIT;
+  const width = layout.width;
+  const height = Math.round(clamp((width * down) / across, layout.minHeight, layout.maxHeight));
+  const parts = layout === LANDSCAPE ? landscapeParts(state, height) : portraitParts(state, height);
+
+  let content = parts.map((part) => `<g class="part">${part}</g>`).join('');
+  if (rotation === 90) content = `<g transform="translate(${height} 0) rotate(90)">${content}</g>`;
+  if (rotation === 270) content = `<g transform="translate(0 ${width}) rotate(270)">${content}</g>`;
+  const viewBox = rotation ? `0 0 ${height} ${width}` : `0 0 ${width} ${height}`;
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="${viewBox}" preserveAspectRatio="xMidYMid meet" font-family="Amazon Ember, Helvetica, Arial, sans-serif" fill="#000">${content}</svg>`;
 }
 
 // The Kindle browser is an old Chromium, so this sticks to ES5. Only the parts that
@@ -246,7 +301,7 @@ function update() {
   request.onload = function () {
     if (request.status === 200) show(request.responseText);
   };
-  request.open('GET', 'screen?w=' + window.innerWidth + '&h=' + window.innerHeight + '&t=' + Date.now());
+  request.open('GET', 'screen?rotate=' + screenElement.getAttribute('data-rotation') + '&w=' + window.innerWidth + '&h=' + window.innerHeight + '&t=' + Date.now());
   request.timeout = 20000;
   request.send();
 }
@@ -270,7 +325,7 @@ window.onresize = function () {
 update();
 schedule();`;
 
-export function renderPage(state: ScreenState): string {
+export function renderPage(state: ScreenState, rotation: Rotation = 0): string {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -287,7 +342,7 @@ svg { display: block; }
 </style>
 </head>
 <body>
-<div id="screen">${renderScreen(state)}</div>
+<div id="screen" data-rotation="${rotation}">${renderScreen(state, DEFAULT_VIEWPORT, rotation)}</div>
 <script>${CLIENT_SCRIPT}</script>
 </body>
 </html>
