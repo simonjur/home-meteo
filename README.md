@@ -1,0 +1,51 @@
+# Home kindle meteostation
+
+A small, TypeScript server without runtime dependencies that shows a black and white weather station on a Kindle browser.
+
+## Run
+
+```sh
+cp .env.example .env   # then edit it
+docker run -d --name meteo --restart unless-stopped -p 3000:3000 \
+  --env-file .env \
+  ghcr.io/simonjur/home-meteo:latest
+```
+
+Then open `http://<server-ip>:3000/` on the Kindle. Without Docker: `npm start`, which reads the same `.env` file. Real environment variables take precedence over it.
+
+| Variable | Meaning |
+| --- | --- |
+| `CITY`, `COUNTRY` | Location for online weather from [Open-Meteo](https://open-meteo.com/), default `Litomyšl`, `CZ` (two-letter country code) |
+| `LATITUDE`, `LONGITUDE` | Optional exact location, used instead of the city |
+| `TZ` | Time zone of the clock, default `Europe/Prague` |
+| `PORT` | Listening port, default `3000` |
+| `PROMETHEUS_URL` | Optional Prometheus server without login, for example `http://192.168.1.10:9090` |
+| `PROM_IN_TEMPERATURE`, `PROM_IN_HUMIDITY`, `PROM_OUT_TEMPERATURE`, `PROM_OUT_HUMIDITY` | PromQL query for each value, in °C and % |
+| `DEMO=1` | Show sample data |
+
+## Kindle
+
+The layout targets the Kindle 11th generation (1072 x 1448) in portrait and adapts to the height left by the browser bars. Open `/device` on the Kindle to see the size and browser it reports.
+
+## Development
+
+Requires Node.js 24 or newer, which runs TypeScript directly, so there is no build step.
+
+```sh
+npm install
+npm run typecheck
+npm test
+```
+
+## Sensors
+
+Indoor values come only from your own sensors. Outdoor sensors are optional and replace the online temperature and humidity. Pressure and weather icons always come from Open-Meteo.
+
+Sensors can be read from Prometheus (see the variables above) or can post their values, which then take precedence:
+
+```sh
+curl -X POST http://<server-ip>:3000/api/readings/in -d '{"temperature": 21.5, "humidity": 45}'
+curl -X POST http://<server-ip>:3000/api/readings/out -d '{"temperature": 3.2, "humidity": 80}'
+```
+
+Readings are kept in memory and expire after one hour. The API has no authentication, so keep the server on your home network.

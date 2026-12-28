@@ -1,0 +1,32 @@
+{
+  "name": "home-kindle-meteostation",
+  "version": "1.0.0",
+  "description": "Home kindle meteostation",
+  "main": "src/server.ts",
+  "scripts": {
+    "test": "vitest run",
+    "start": "node src/server.ts",
+    "typecheck": "tsc"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/simonjur/home-meteo.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/simonjur/home-meteo/issues"
+  },
+  "homepage": "https://github.com/simonjur/home-meteo#readme",
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

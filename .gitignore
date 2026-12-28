@@ -1,0 +1,5 @@
+node_modules/
+.idea/
+.env
+# Photo with the device serial number
+img_1.png

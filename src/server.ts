@@ -1,0 +1,140 @@
+import http from 'node:http';
+import { startPrometheus } from './prometheus.ts';
+import type { PrometheusValues } from './prometheus.ts';
+import { renderDevicePage, renderPage, renderScreen } from './render.ts';
+import type { Reading, ScreenState, Viewport } from './render.ts';
+import { startWeather } from './weather.ts';
+import type { Weather } from './weather.ts';
+
+type SensorName = 'in' | 'out';
+type StoredReading = Reading & { receivedAt: number };
+
+// Real environment variables take precedence over the .env file.
+try {
+  process.loadEnvFile();
+} catch (error) {
+  if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+}
+
+const { env } = process;
+const PORT = env.PORT || 3000;
+const DEMO = env.DEMO === '1';
+const timeZone = env.TZ || 'Europe/Prague';
+const READING_MAX_AGE_MS = 60 * 60 * 1000;
+const MAX_BODY_BYTES = 10 * 1024;
+
+const DEMO_WEATHER: Weather = {
+  temperature: 23, humidity: 68, pressure: 1010.8, min: 14.2, max: 24.6, now: 'rain', next: 'partly',
+  history: [1007, 1007, 1006, 1008, 1009, 1008, 1009, 1008, 1010.8],
+};
+
+const getWeather = DEMO ? () => DEMO_WEATHER : startWeather({
+  city: env.CITY || 'Litomyšl',
+  country: env.COUNTRY || 'CZ',
+  latitude: env.LATITUDE,
+  longitude: env.LONGITUDE,
+});
+
+const getSensors: () => Partial<PrometheusValues> = DEMO || !env.PROMETHEUS_URL ? () => ({}) : startPrometheus({
+  url: env.PROMETHEUS_URL,
+  indoorTemperature: env.PROM_IN_TEMPERATURE,
+  indoorHumidity: env.PROM_IN_HUMIDITY,
+  outdoorTemperature: env.PROM_OUT_TEMPERATURE,
+  outdoorHumidity: env.PROM_OUT_HUMIDITY,
+});
+
+const readings: Partial<Record<SensorName, StoredReading>> = {};
+
+function getReading(name: SensorName): StoredReading | null {
+  const reading = readings[name];
+  return reading && Date.now() - reading.receivedAt < READING_MAX_AGE_MS ? reading : null;
+}
+
+// Each value uses the best available source: posted reading, Prometheus, online weather.
+function getState(): ScreenState {
+  const weather: Partial<Weather> = getWeather() ?? {};
+  const sensors = getSensors();
+  const indoor = getReading('in');
+  const outdoor = getReading('out');
+  const hasSensor = outdoor !== null || sensors.outdoorTemperature !== undefined;
+  return {
+    now: new Date(),
+    timeZone,
+    indoor: indoor ?? (DEMO ? { temperature: 19.8, humidity: 65 } : {
+      temperature: sensors.indoorTemperature,
+      humidity: sensors.indoorHumidity,
+    }),
+    outdoor: outdoor ?? {
+      temperature: sensors.outdoorTemperature ?? weather.temperature,
+      humidity: sensors.outdoorHumidity ?? weather.humidity,
+    },
+    outdoorSource: hasSensor ? 'SENSOR' : DEMO ? 'DEMO' : weather.temperature !== undefined ? 'ONLINE' : 'NO DATA',
+    weather: {
+      ...weather,
+      min: sensors.outdoorMin ?? weather.min,
+      max: sensors.outdoorMax ?? weather.max,
+    },
+  };
+}
+
+const isInRange = (value: unknown, min: number, max: number): value is number =>
+  typeof value === 'number' && value >= min && value <= max;
+
+function parseReading(body: string): StoredReading {
+  const { temperature, humidity } = (JSON.parse(body) ?? {}) as Record<string, unknown>;
+  if (!isInRange(temperature, -99, 99)) {
+    throw new Error('temperature must be a number from -99 to 99');
+  }
+  if (!isInRange(humidity, 0, 100)) {
+    throw new Error('humidity must be a number from 0 to 100');
+  }
+  return { temperature, humidity, receivedAt: Date.now() };
+}
+
+function parseViewport(url: string): Viewport | undefined {
+  const query = new URLSearchParams(url.split('?')[1]);
+  const width = Number(query.get('w'));
+  const height = Number(query.get('h'));
+  return isInRange(width, 1, 10000) && isInRange(height, 1, 10000) ? { width, height } : undefined;
+}
+
+async function readBody(request: http.IncomingMessage): Promise<string> {
+  let body = '';
+  for await (const chunk of request.setEncoding('utf8')) {
+    body += chunk;
+    if (body.length > MAX_BODY_BYTES) throw new Error('body too large');
+  }
+  return body;
+}
+
+const server = http.createServer(async (request, response) => {
+  const send = (status: number, type: string, body: string) => {
+    response.writeHead(status, { 'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': 'no-store' });
+    response.end(body);
+  };
+  const path = (request.url ?? '/').split('?')[0];
+  const sensor = path === '/api/readings/in' ? 'in' : path === '/api/readings/out' ? 'out' : null;
+
+  try {
+    if (request.method === 'POST' && sensor) {
+      try {
+        readings[sensor] = parseReading(await readBody(request));
+      } catch (error) {
+        return send(400, 'application/json', JSON.stringify({ error: (error as Error).message }));
+      }
+      return send(200, 'application/json', '{"ok":true}');
+    }
+    if (request.method === 'GET' && path === '/') return send(200, 'text/html', renderPage(getState()));
+    if (request.method === 'GET' && path === '/screen') return send(200, 'text/html', renderScreen(getState(), parseViewport(request.url ?? '')));
+    if (request.method === 'GET' && path === '/device') return send(200, 'text/html', renderDevicePage());
+    if (request.method === 'GET' && path === '/health') return send(200, 'text/plain', 'ok');
+    return send(404, 'text/plain', 'Not found');
+  } catch (error) {
+    console.error(error);
+    return send(500, 'text/plain', 'Internal error');
+  }
+});
+
+server.listen(PORT, () => console.log(`Meteostation listening on port ${PORT}`));
+
+for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(0));
