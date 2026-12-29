@@ -43,6 +43,13 @@ Then open `http://<server-ip>:3000/` on the Kindle. Without Docker: `npm start`,
 
 The layout targets the Kindle 11th generation (1072 x 1448) and adapts to the height left by the browser bars. Open `/device` on the Kindle to see the size and browser it reports.
 
+### Styles
+
+- `http://<server-ip>:3000/?style=garni`: LCD look of the original weather station (default)
+- `http://<server-ip>:3000/?style=modern`: the same layout with the [Inter](https://rsms.me/inter/) font
+
+Options can be combined, for example `?style=modern&rotate=90`.
+
 ### Landscape
 
 The layout switches to two columns when the browser window is wider than it is tall. If the Kindle browser stays in portrait when you turn the device, rotate the page itself:

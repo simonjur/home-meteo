@@ -1,8 +1,10 @@
+import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import { startPrometheus } from './prometheus.ts';
 import type { PrometheusValues } from './prometheus.ts';
 import { renderDevicePage, renderPage, renderScreen } from './render.ts';
-import type { Reading, Rotation, ScreenState, Viewport } from './render.ts';
+import type { DisplayOptions, ScreenState, Viewport } from './render.ts';
+import type { Reading } from './style.ts';
 import { startWeather } from './weather.ts';
 import type { Weather } from './weather.ts';
 
@@ -42,6 +44,11 @@ const getSensors: () => Partial<PrometheusValues> = DEMO || !env.PROMETHEUS_URL 
   outdoorTemperature: env.PROM_OUT_TEMPERATURE,
   outdoorHumidity: env.PROM_OUT_HUMIDITY,
 });
+
+const FONTS = new Map([700, 800].map((weight) => {
+  const name = `inter-latin-${weight}-normal.woff2`;
+  return [`/fonts/${name}`, readFileSync(new URL(`./fonts/${name}`, import.meta.url))];
+}));
 
 const readings: Partial<Record<SensorName, StoredReading>> = {};
 
@@ -91,9 +98,12 @@ function parseReading(body: string): StoredReading {
   return { temperature, humidity, receivedAt: Date.now() };
 }
 
-function parseRotation(query: URLSearchParams): Rotation {
-  const value = query.get('rotate');
-  return value === '90' ? 90 : value === '270' ? 270 : 0;
+function parseOptions(query: URLSearchParams): DisplayOptions {
+  const rotate = query.get('rotate');
+  return {
+    style: query.get('style') === 'modern' ? 'modern' : 'garni',
+    rotation: rotate === '90' ? 90 : rotate === '270' ? 270 : 0,
+  };
 }
 
 function parseViewport(query: URLSearchParams): Viewport | undefined {
@@ -129,8 +139,13 @@ const server = http.createServer(async (request, response) => {
       }
       return send(200, 'application/json', '{"ok":true}');
     }
-    if (request.method === 'GET' && path === '/') return send(200, 'text/html', renderPage(getState(), parseRotation(query)));
-    if (request.method === 'GET' && path === '/screen') return send(200, 'text/html', renderScreen(getState(), parseViewport(query), parseRotation(query)));
+    if (request.method === 'GET' && path === '/') return send(200, 'text/html', renderPage(getState(), parseOptions(query)));
+    if (request.method === 'GET' && path === '/screen') return send(200, 'text/html', renderScreen(getState(), parseViewport(query), parseOptions(query)));
+    const font = FONTS.get(path ?? '');
+    if (request.method === 'GET' && font) {
+      response.writeHead(200, { 'Content-Type': 'font/woff2', 'Cache-Control': 'public, max-age=31536000' });
+      return response.end(font);
+    }
     if (request.method === 'GET' && path === '/device') return send(200, 'text/html', renderDevicePage());
     if (request.method === 'GET' && path === '/health') return send(200, 'text/plain', 'ok');
     return send(404, 'text/plain', 'Not found');

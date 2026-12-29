@@ -53,8 +53,22 @@ test.each([
   [1072, 1226, 270, '0 0 787 900'],
 ] as const)('uses the landscape layout for %i x %i rotated by %i', (width, height, rotation, viewBox) => {
   const state = { now: new Date(), timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'NO DATA' };
-  const svg = renderScreen(state, { width, height }, rotation);
+  const svg = renderScreen(state, { width, height }, { style: 'garni', rotation });
   expect(svg).toContain(`viewBox="${viewBox}"`);
   expect(svg.includes('rotate(')).toBe(rotation !== 0);
   expect(svg).not.toMatch(/NaN|undefined|Infinity/);
+});
+
+test('modern style uses text instead of seven-segment digits', () => {
+  const state = {
+    now: new Date('2026-12-30T12:34:00Z'), timeZone: 'UTC', indoor: { temperature: 21.6, humidity: 73 },
+    outdoor: {}, weather: {}, outdoorSource: 'NO DATA',
+  };
+  const garni = renderScreen(state);
+  const modern = renderScreen(state, undefined, { style: 'modern', rotation: 0 });
+  expect(garni).not.toContain('12:34');
+  expect(modern).toContain('12:34');
+  expect(modern).toContain('Wednesday');
+  expect(modern).toContain('>21.6<');
+  expect(modern).not.toMatch(/NaN|undefined|Infinity/);
 });
