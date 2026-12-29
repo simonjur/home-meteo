@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import http from 'node:http';
-import { startPrometheus } from './prometheus.ts';
+import { renderPng } from './png.ts';
+import { fillHistory, startPrometheus } from './prometheus.ts';
 import type { PrometheusValues } from './prometheus.ts';
 import { renderDevicePage, renderPage, renderScreen } from './render.ts';
 import type { DisplayOptions, ScreenState, Viewport } from './render.ts';
@@ -43,6 +44,7 @@ const getSensors: () => Partial<PrometheusValues> = DEMO || !env.PROMETHEUS_URL 
   indoorHumidity: env.PROM_IN_HUMIDITY,
   outdoorTemperature: env.PROM_OUT_TEMPERATURE,
   outdoorHumidity: env.PROM_OUT_HUMIDITY,
+  pressure: env.PROM_PRESSURE,
 });
 
 const FONTS = new Map([700, 800].map((weight) => {
@@ -64,6 +66,12 @@ function getState(): ScreenState {
   const indoor = getReading('in');
   const outdoor = getReading('out');
   const hasSensor = outdoor !== null || sensors.outdoorTemperature !== undefined;
+  let { pressure, history } = weather;
+  if (sensors.pressure !== undefined) {
+    history = fillHistory(sensors.pressureHistory ?? Array<null>(9).fill(null), sensors.pressure, history ?? [], pressure ?? sensors.pressure);
+    pressure = sensors.pressure;
+    history[history.length - 1] = pressure;
+  }
   return {
     now: new Date(),
     timeZone,
@@ -80,6 +88,8 @@ function getState(): ScreenState {
       ...weather,
       min: sensors.outdoorMin ?? weather.min,
       max: sensors.outdoorMax ?? weather.max,
+      pressure,
+      history,
     },
   };
 }
@@ -106,10 +116,11 @@ function parseOptions(query: URLSearchParams): DisplayOptions {
   };
 }
 
+// The limit also keeps PNG images at a size the server can render quickly.
 function parseViewport(query: URLSearchParams): Viewport | undefined {
-  const width = Number(query.get('w'));
-  const height = Number(query.get('h'));
-  return isInRange(width, 1, 10000) && isInRange(height, 1, 10000) ? { width, height } : undefined;
+  const width = Math.round(Number(query.get('w')));
+  const height = Math.round(Number(query.get('h')));
+  return isInRange(width, 100, 4000) && isInRange(height, 100, 4000) ? { width, height } : undefined;
 }
 
 async function readBody(request: http.IncomingMessage): Promise<string> {
@@ -141,6 +152,11 @@ const server = http.createServer(async (request, response) => {
     }
     if (request.method === 'GET' && path === '/') return send(200, 'text/html', renderPage(getState(), parseOptions(query)));
     if (request.method === 'GET' && path === '/screen') return send(200, 'text/html', renderScreen(getState(), parseViewport(query), parseOptions(query)));
+    if (request.method === 'GET' && path === '/screen.png') {
+      const png = renderPng(getState(), parseViewport(query), parseOptions(query));
+      response.writeHead(200, { 'Content-Type': 'image/png', 'Content-Length': png.length, 'Cache-Control': 'no-store' });
+      return response.end(png);
+    }
     const font = FONTS.get(path ?? '');
     if (request.method === 'GET' && font) {
       response.writeHead(200, { 'Content-Type': 'font/woff2', 'Cache-Control': 'public, max-age=31536000' });

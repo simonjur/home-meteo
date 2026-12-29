@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { parseValue } from '../src/prometheus.ts';
+import { renderPng } from '../src/png.ts';
+import { fillHistory, parseHistory, parseValue } from '../src/prometheus.ts';
 import { renderScreen } from '../src/render.ts';
 import { parseForecast } from '../src/weather.ts';
 
@@ -71,4 +72,24 @@ test('modern style uses text instead of seven-segment digits', () => {
   expect(modern).toContain('Wednesday');
   expect(modern).toContain('>21.6<');
   expect(modern).not.toMatch(/NaN|undefined|Infinity/);
+});
+
+test.each([
+  [undefined, 1072, 1448],
+  [{ width: 758, height: 1024 }, 758, 1024],
+])('exports an 8-bit grayscale PNG of the exact size', (viewport, width, height) => {
+  const state = { now: new Date(), timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'NO DATA' };
+  const png = renderPng(state, viewport, { style: 'modern', rotation: 90 });
+  expect(png.subarray(1, 4).toString()).toBe('PNG');
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([width, height]);
+  expect([png[24], png[25]]).toEqual([8, 0]); // bit depth, grayscale
+});
+
+test('fills missing sensor pressure history from the shifted online history', () => {
+  const start = 1798418400;
+  const sensor = parseHistory({ data: { result: [{ values: [[start + 7 * 10800, '975'], [start + 8 * 10800, '976']] }] } }, start);
+  expect(sensor).toEqual([null, null, null, null, null, null, null, 975, 976]);
+  const online = [980, 979, 978, 977, 976, null, 974, 973, 974];
+  expect(fillHistory(sensor, 976, online, 974)).toEqual([982, 981, 980, 979, 978, null, 976, 975, 976]);
+  expect(parseHistory({ data: { result: [] } }, start)).toEqual(Array(9).fill(null));
 });

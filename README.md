@@ -1,6 +1,6 @@
 # Home kindle meteostation
 
-A small TypeScript server without runtime dependencies that shows a black and white weather station on a Kindle browser.
+A small TypeScript server that shows a black and white weather station on a Kindle browser.
 
 ## Run
 
@@ -36,7 +36,7 @@ Then open `http://<server-ip>:3000/` on the Kindle. Without Docker: `npm start`,
 | `TZ` | Time zone of the clock, default `Europe/Prague` |
 | `PORT` | Listening port, default `3000`. With Docker Compose, the port on the host |
 | `PROMETHEUS_URL` | Optional Prometheus server without login, for example `http://192.168.1.10:9090` |
-| `PROM_IN_TEMPERATURE`, `PROM_IN_HUMIDITY`, `PROM_OUT_TEMPERATURE`, `PROM_OUT_HUMIDITY` | PromQL query for each value, in °C and % |
+| `PROM_IN_TEMPERATURE`, `PROM_IN_HUMIDITY`, `PROM_OUT_TEMPERATURE`, `PROM_OUT_HUMIDITY`, `PROM_PRESSURE` | PromQL query for each value, in °C, % and hPa |
 | `DEMO=1` | Show sample data |
 
 ## Kindle
@@ -57,6 +57,33 @@ The layout switches to two columns when the browser window is wider than it is t
 - `http://<server-ip>:3000/?rotate=90`: turn the Kindle counterclockwise
 - `http://<server-ip>:3000/?rotate=270`: turn the Kindle clockwise
 
+### PNG image
+
+`/screen.png` returns the display as an 8-bit grayscale PNG, for a jailbroken Kindle or any other e-ink device that shows images. The default size is the full Kindle 11 screen, 1072 x 1448.
+
+| Parameter | Meaning |
+| --- | --- |
+| `style` | `garni` (default) or `modern` |
+| `rotate` | `90` or `270` for landscape content |
+| `w`, `h` | Image size in pixels, 100 to 4000 each |
+
+For example: `http://<server-ip>:3000/screen.png?style=modern&rotate=90`
+
+### Jailbroken Kindle
+
+The server keeps running on your computer or home server. The Kindle only needs the small script in `kindle/`, which downloads the image and shows it. It has not been tested on a real device yet.
+
+```sh
+cp kindle/meteo.conf.example kindle/meteo.conf   # then set the server address
+ssh root@<kindle-ip> mkdir -p /mnt/us/meteo
+scp -O kindle/meteo.sh kindle/meteo.conf root@<kindle-ip>:/mnt/us/meteo/
+ssh root@<kindle-ip> sh /mnt/us/meteo/meteo.sh once    # show one image
+ssh root@<kindle-ip> sh /mnt/us/meteo/meteo.sh start   # keep updating
+ssh root@<kindle-ip> sh /mnt/us/meteo/meteo.sh stop
+```
+
+It uses [FBInk](https://github.com/NiLuJe/FBInk) if installed, otherwise the built-in `eips`. The script does not start by itself after a reboot.
+
 ## Development
 
 Requires Node.js 24 or newer, which runs TypeScript directly, so there is no build step.
@@ -69,7 +96,7 @@ npm test
 
 ## Sensors
 
-Indoor values come only from your own sensors. Outdoor sensors are optional and replace the online temperature and humidity. Pressure and weather icons always come from Open-Meteo.
+Indoor values come only from your own sensors. Outdoor sensors are optional and replace the online temperature, humidity and pressure. Hours missing in the sensor's pressure history are filled from Open-Meteo, shifted to match the sensor. Weather icons always come from Open-Meteo.
 
 Sensors can be read from Prometheus (see the variables above) or can post their values, which then take precedence:
 
