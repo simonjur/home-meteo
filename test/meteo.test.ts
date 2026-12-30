@@ -112,3 +112,22 @@ test.each([
 ])('reads LANGUAGE=%s as %s', (value, language) => {
   expect(parseLanguage(value)).toBe(language);
 });
+
+test.each(['garni', 'modern'] as const)('%s style shows the battery only when it is reported', (style) => {
+  const state = { now: new Date(), timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'none' as const };
+  const render = (battery?: { level: number; charging: boolean }) =>
+    renderScreen(state, undefined, { style, rotation: 0, language: 'en', battery });
+  expect(render({ level: 85, charging: false })).toContain('>85%<');
+  expect(render({ level: 85, charging: true }).length).toBeGreaterThan(render({ level: 85, charging: false }).length);
+  expect(render()).not.toContain('85%');
+});
+
+test('shows the network line only when it is reported', () => {
+  const state = { now: new Date(), timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'none' as const };
+  const options = { style: 'modern', rotation: 0, language: 'en' } as const;
+  const svg = renderScreen(state, undefined, { ...options, network: { ip: '192.168.1.20', wifi: 80 } });
+  expect(svg).toContain('IP 192.168.1.20');
+  expect(svg).toContain('Wi-Fi 80%');
+  expect(renderScreen(state, undefined, { ...options, network: { wifi: 40 } })).not.toContain('IP');
+  expect(renderScreen(state, undefined, options)).not.toContain('Wi-Fi');
+});

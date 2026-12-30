@@ -67,6 +67,8 @@ The layout switches to two columns when the browser window is wider than it is t
 | `style` | `garni` (default) or `modern` |
 | `rotate` | `90` or `270` for landscape content |
 | `w`, `h` | Image size in pixels, 100 to 4000 each |
+| `battery`, `charging` | Battery level in percent, and `1` while charging. The Kindle script adds them by itself |
+| `ip`, `wifi` | IP address and Wi-Fi signal in percent, shown in a line at the bottom. Also added by the Kindle script |
 
 For example: `http://<server-ip>:3000/screen.png?style=modern&rotate=90`
 

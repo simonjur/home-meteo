@@ -1,5 +1,5 @@
 import type { Reading, Style } from './style.ts';
-import { box, format, pill, text } from './svg.ts';
+import { batteryStatus, box, format, pill, text } from './svg.ts';
 
 // Clean look with heavy Inter digits and small raised units.
 
@@ -35,6 +35,7 @@ export const modern: Style = {
     const middle = (120 + stretch) / 2;
     return box(8, 0, 584, 120 + stretch)
       + text(this.label(texts.time), 22, 26, 18)
+      + batteryStatus(parts.battery, 90, 11.5)
       + value(parts.time, '', 20, middle + 49, 98)
       + text(this.label(parts.weekday), 578, middle - 10, 36, 'end')
       + text(parts.date, 578, middle + 36, 34, 'end');

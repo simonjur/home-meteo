@@ -9,6 +9,7 @@ LOG=/tmp/meteo.log
 
 INTERVAL=60
 FULL_REFRESH_EVERY=15
+WIFI_INTERFACE=wlan0
 if [ ! -f "$DIR/meteo.conf" ]; then
   echo "Missing $DIR/meteo.conf, create it from meteo.conf.example" >&2
   exit 1
@@ -40,9 +41,47 @@ show() {
   fi
 }
 
+is_number() {
+  case "$1" in ''|*[!0-9]*) return 1 ;; esac
+}
+
+# Wi-Fi signal in percent. The Kindle reports steps such as 4/5, the kernel reports dBm.
+wifi_signal() {
+  steps=$(lipc-get-prop com.lab126.wifid signalStrength 2>/dev/null)
+  level=${steps%%/*}
+  max=${steps##*/}
+  if [ "$steps" != "$level" ] && is_number "$level" && is_number "$max" && [ "$max" -gt 0 ]; then
+    echo $((level * 100 / max))
+    return
+  fi
+  awk -v name="$WIFI_INTERFACE:" '$1 == name {
+    percent = 2 * ($4 + 100)
+    if (percent > 100) percent = 100
+    if (percent < 0) percent = 0
+    printf "%d\n", percent
+  }' /proc/net/wireless 2>/dev/null
+}
+
+# The image address with the state of the Kindle added. Unknown values are left out.
+image_url() {
+  battery=$(lipc-get-prop com.lab126.powerd battLevel 2>/dev/null)
+  charging=$(lipc-get-prop com.lab126.powerd isCharging 2>/dev/null)
+  ip=$(ifconfig "$WIFI_INTERFACE" 2>/dev/null | sed -n 's/.*inet \(addr:\)\{0,1\}\([0-9.]*\).*/\2/p')
+  wifi=$(wifi_signal)
+
+  state=
+  if is_number "$battery"; then state="&battery=$battery&charging=$charging"; fi
+  if [ -n "$ip" ]; then state="$state&ip=$ip"; fi
+  if is_number "$wifi"; then state="$state&wifi=$wifi"; fi
+  case "$URL" in
+    *\?*) echo "$URL$state" ;;
+    *) echo "$URL?${state#&}" ;;
+  esac
+}
+
 # Downloads to a temporary file, so a failed download never replaces a good image.
 update() {
-  if curl -sSf -m 20 -o "$IMAGE.new" "$URL"; then
+  if curl -sSf -m 20 -o "$IMAGE.new" "$(image_url)"; then
     mv "$IMAGE.new" "$IMAGE"
     show "$1"
   else

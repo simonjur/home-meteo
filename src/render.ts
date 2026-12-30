@@ -2,8 +2,8 @@ import { TEXTS } from './i18n.ts';
 import type { Language, Source, Texts } from './i18n.ts';
 import { STYLES } from './style.ts';
 import type { ClockParts, Reading, Style, StyleName } from './style.ts';
-import { box, format, isNumber, text } from './svg.ts';
-import type { Maybe } from './svg.ts';
+import { box, format, isNumber, networkStatus, text } from './svg.ts';
+import type { Battery, Maybe, Network } from './svg.ts';
 import type { Condition, Weather } from './weather.ts';
 
 // Draws the whole display as one SVG, so it scales to any Kindle screen without
@@ -33,6 +33,7 @@ export type Rotation = 0 | 90 | 270;
 // (landscape: of the left column).
 const PORTRAIT = { width: 600, fixedHeight: 584, minHeight: 650, maxHeight: 900 };
 const LANDSCAPE = { width: 900, fixedHeight: 378, minHeight: 430, maxHeight: 850 };
+const FOOTER_HEIGHT = 24; // line with the network status of the device
 const NO_HISTORY = Array<null>(9).fill(null);
 
 /* ---------- weather icons (130 x 130 units) ---------- */
@@ -136,7 +137,7 @@ function stack(x: number, gap: number) {
 }
 
 // One column. Spare height is shared between the gaps and the pressure bars.
-function portraitParts(state: ScreenState, height: number, style: Style, texts: Texts): string[] {
+function portraitParts(state: ScreenState, height: number, style: Style, texts: Texts, battery?: Battery): string[] {
   const { now, timeZone, indoor, outdoor, weather } = state;
   const spare = (height - PORTRAIT.fixedHeight) / 8;
   const gap = spare * 0.45;
@@ -145,7 +146,7 @@ function portraitParts(state: ScreenState, height: number, style: Style, texts: 
   const arrow = (x: number) => `<polygon points="${x},42 ${x + 30},65 ${x},88 ${x + 10},65"/>`;
 
   return [
-    place(120, style.clock(texts, clockParts(now, timeZone, texts), 0)),
+    place(120, style.clock(texts, { ...clockParts(now, timeZone, texts), battery }, 0)),
     place(110, style.climate(texts, texts.in, indoor, outdoor, 0)),
     place(38, sourceBar(state, style, texts)),
     place(110, style.climate(texts, texts.out, outdoor, indoor, 0)),
@@ -163,7 +164,7 @@ function portraitParts(state: ScreenState, height: number, style: Style, texts: 
 
 // Two columns: readings on the left, forecast and pressure on the right. Spare height
 // makes the digits taller first and then widens the gaps.
-function landscapeParts(state: ScreenState, height: number, style: Style, texts: Texts): string[] {
+function landscapeParts(state: ScreenState, height: number, style: Style, texts: Texts, battery?: Battery): string[] {
   const { now, timeZone, indoor, outdoor, weather } = state;
   const spare = height - LANDSCAPE.fixedHeight;
   const stretch = clamp((spare - 5 * 12) / 3, 0, style.maxStretch);
@@ -173,7 +174,7 @@ function landscapeParts(state: ScreenState, height: number, style: Style, texts:
   const placeRight = stack(604, gap);
 
   return [
-    placeLeft(120 + stretch, style.clock(texts, clockParts(now, timeZone, texts), stretch)),
+    placeLeft(120 + stretch, style.clock(texts, { ...clockParts(now, timeZone, texts), battery }, stretch)),
     placeLeft(110 + stretch, style.climate(texts, texts.in, indoor, outdoor, stretch)),
     placeLeft(38, sourceBar(state, style, texts)),
     placeLeft(110 + stretch, style.climate(texts, texts.out, outdoor, indoor, stretch)),
@@ -192,6 +193,8 @@ export interface DisplayOptions {
   style: StyleName;
   rotation: Rotation;
   language: Language;
+  battery?: Battery | undefined;
+  network?: Network | undefined;
 }
 
 const DEFAULT_OPTIONS: DisplayOptions = { style: 'garni', rotation: 0, language: 'en' };
@@ -203,8 +206,11 @@ export function renderScreen(state: ScreenState, viewport = DEFAULT_VIEWPORT, op
   const [across, down] = rotation ? [viewport.height, viewport.width] : [viewport.width, viewport.height];
   const layout = across > down ? LANDSCAPE : PORTRAIT;
   const width = layout.width;
-  const height = Math.round(clamp((width * down) / across, layout.minHeight, layout.maxHeight));
-  const parts = layout === LANDSCAPE ? landscapeParts(state, height, style, texts) : portraitParts(state, height, style, texts);
+  const footer = options.network ? FOOTER_HEIGHT : 0;
+  const height = Math.round(clamp((width * down) / across, layout.minHeight + footer, layout.maxHeight));
+  const mainHeight = height - footer;
+  const parts = layout === LANDSCAPE ? landscapeParts(state, mainHeight, style, texts, options.battery) : portraitParts(state, mainHeight, style, texts, options.battery);
+  if (options.network) parts.push(translate(0, mainHeight, networkStatus(options.network, 12, width - 12)));
 
   let content = parts.map((part) => `<g class="part">${part}</g>`).join('');
   if (rotation === 90) content = `<g transform="translate(${height} 0) rotate(90)">${content}</g>`;

@@ -110,11 +110,27 @@ function parseReading(body: string): StoredReading {
   return { temperature, humidity, receivedAt: Date.now() };
 }
 
+function parseBattery(query: URLSearchParams): DisplayOptions['battery'] {
+  const value = query.get('battery');
+  const level = Number(value);
+  return value && isInRange(level, 0, 100) ? { level, charging: query.get('charging') === '1' } : undefined;
+}
+
+// The address is drawn on the display, so only digits and dots are accepted.
+function parseNetwork(query: URLSearchParams): DisplayOptions['network'] {
+  const ip = /^\d{1,3}(\.\d{1,3}){3}$/.exec(query.get('ip') ?? '')?.[0];
+  const signal = query.get('wifi');
+  const wifi = signal && isInRange(Number(signal), 0, 100) ? Number(signal) : undefined;
+  return ip || wifi !== undefined ? { ip, wifi } : undefined;
+}
+
 function parseOptions(query: URLSearchParams): DisplayOptions {
   const rotate = query.get('rotate');
   return {
     style: query.get('style') === 'modern' ? 'modern' : 'garni',
     language,
+    battery: parseBattery(query),
+    network: parseNetwork(query),
     rotation: rotate === '90' ? 90 : rotate === '270' ? 270 : 0,
   };
 }
