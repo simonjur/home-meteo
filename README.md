@@ -59,7 +59,7 @@ The layout switches to two columns when the browser window is wider than it is t
 
 ### PNG image
 
-`/screen.png` returns the display as an 8-bit grayscale PNG, for a jailbroken Kindle or any other e-ink device that shows images. The default size is the full Kindle 11 screen, 1072 x 1448.
+`/screen.png` returns the display as an 8-bit grayscale PNG, for a [jailbroken Kindle](https://kindlemodding.org/jailbreaking/Vera/) or any other e-ink device that shows images. The default size is the full Kindle 11 screen, 1072 x 1448.
 
 | Parameter | Meaning |
 | --- | --- |
@@ -71,18 +71,20 @@ For example: `http://<server-ip>:3000/screen.png?style=modern&rotate=90`
 
 ### Jailbroken Kindle
 
-The server keeps running on your computer or home server. The Kindle only needs the small script in `kindle/`, which downloads the image and shows it. It has not been tested on a real device yet.
+The server keeps running on your computer or home server. The Kindle only gets the small script in `kindle/`, which downloads the image and shows it. You need a jailbroken Kindle with SSH access. Run this on your computer:
 
 ```sh
-cp kindle/meteo.conf.example kindle/meteo.conf   # then set the server address
-ssh root@<kindle-ip> mkdir -p /mnt/us/meteo
-scp -O kindle/meteo.sh kindle/meteo.conf root@<kindle-ip>:/mnt/us/meteo/
-ssh root@<kindle-ip> sh /mnt/us/meteo/meteo.sh once    # show one image
-ssh root@<kindle-ip> sh /mnt/us/meteo/meteo.sh start   # keep updating
-ssh root@<kindle-ip> sh /mnt/us/meteo/meteo.sh stop
+./kindle/install.sh root@<kindle-ip>
 ```
 
-It uses [FBInk](https://github.com/NiLuJe/FBInk) if installed, otherwise the built-in `eips`. The script does not start by itself after a reboot.
+It asks for the server address and the Kindle password, shows a test image, and sets up start after reboot. The read-only root partition is unlocked only to add `/etc/upstart/meteo.conf` and is locked again right after. Settings are saved in `kindle/meteo.conf`; edit the file and run the installer again to change them.
+
+```sh
+ssh root@<kindle-ip> sh /mnt/us/meteo/meteo.sh stop     # also: start, status, once
+./kindle/install.sh root@<kindle-ip> --uninstall        # remove everything
+```
+
+The script uses [FBInk](https://github.com/NiLuJe/FBInk) if installed, otherwise the built-in `eips`. It keeps the Kindle awake, so leave it on a charger.
 
 ## Development
 

@@ -59,7 +59,14 @@ is_running() {
   [ -f "$PID_FILE" ] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null
 }
 
+# True if another copy runs, for example one started at boot.
+is_other_running() {
+  is_running && [ "$(cat "$PID_FILE")" != $$ ]
+}
+
 run_loop() {
+  if is_other_running; then echo "Already running"; exit 0; fi
+  echo $$ >"$PID_FILE"
   trap 'keep_awake 0; rm -f "$PID_FILE"; exit 0' TERM INT
   count=0
   while true; do
