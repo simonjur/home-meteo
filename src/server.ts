@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import http from 'node:http';
+import { parseLanguage } from './i18n.ts';
 import { renderPng } from './png.ts';
 import { fillHistory, startPrometheus } from './prometheus.ts';
 import type { PrometheusValues } from './prometheus.ts';
@@ -22,6 +23,7 @@ try {
 const { env } = process;
 const PORT = env.PORT || 3000;
 const DEMO = env.DEMO === '1';
+const language = parseLanguage(env.LANGUAGE);
 const timeZone = env.TZ || 'Europe/Prague';
 const READING_MAX_AGE_MS = 60 * 60 * 1000;
 const MAX_BODY_BYTES = 10 * 1024;
@@ -48,7 +50,7 @@ const getSensors: () => Partial<PrometheusValues> = DEMO || !env.PROMETHEUS_URL 
 });
 
 const FONTS = new Map([700, 800].map((weight) => {
-  const name = `inter-latin-${weight}-normal.woff2`;
+  const name = `inter-${weight}.woff2`;
   return [`/fonts/${name}`, readFileSync(new URL(`./fonts/${name}`, import.meta.url))];
 }));
 
@@ -83,7 +85,7 @@ function getState(): ScreenState {
       temperature: sensors.outdoorTemperature ?? weather.temperature,
       humidity: sensors.outdoorHumidity ?? weather.humidity,
     },
-    outdoorSource: hasSensor ? 'SENSOR' : DEMO ? 'DEMO' : weather.temperature !== undefined ? 'ONLINE' : 'NO DATA',
+    outdoorSource: hasSensor ? 'sensor' : DEMO ? 'demo' : weather.temperature !== undefined ? 'online' : 'none',
     weather: {
       ...weather,
       min: sensors.outdoorMin ?? weather.min,
@@ -112,6 +114,7 @@ function parseOptions(query: URLSearchParams): DisplayOptions {
   const rotate = query.get('rotate');
   return {
     style: query.get('style') === 'modern' ? 'modern' : 'garni',
+    language,
     rotation: rotate === '90' ? 90 : rotate === '270' ? 270 : 0,
   };
 }

@@ -1,3 +1,4 @@
+import type { Texts } from './i18n.ts';
 import { garni } from './garni.ts';
 import { modern } from './modern.ts';
 
@@ -9,6 +10,7 @@ export interface Reading {
 export interface ClockParts {
   time: string;
   weekday: string;
+  weekdayShort: string;
   date: string;
 }
 
@@ -18,10 +20,10 @@ export interface Style {
   css: string;
   maxStretch: number; // how much taller the large values may get in landscape
   label(text: string): string;
-  clock(parts: ClockParts, stretch: number): string;
+  clock(texts: Texts, parts: ClockParts, stretch: number): string;
   // Both readings are passed so that the indoor and outdoor values can share one size.
-  climate(label: string, reading: Partial<Reading>, other: Partial<Reading>, stretch: number): string;
-  pressure(value: string, right: number, y: number): string;
+  climate(texts: Texts, label: string, reading: Partial<Reading>, other: Partial<Reading>, stretch: number): string;
+  pressure(texts: Texts, value: string, right: number, y: number): string;
 }
 
 export const STYLES = { garni, modern };

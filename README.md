@@ -34,6 +34,7 @@ Then open `http://<server-ip>:3000/` on the Kindle. Without Docker: `npm start`,
 | `CITY`, `COUNTRY` | Location for online weather from [Open-Meteo](https://open-meteo.com/), default `Litomyšl`, `CZ` (two-letter country code) |
 | `LATITUDE`, `LONGITUDE` | Optional exact location, used instead of the city |
 | `TZ` | Time zone of the clock, default `Europe/Prague` |
+| `LANGUAGE` | Language of the display: `en` (default) or `cs` (Czech) |
 | `PORT` | Listening port, default `3000`. With Docker Compose, the port on the host |
 | `PROMETHEUS_URL` | Optional Prometheus server without login, for example `http://192.168.1.10:9090` |
 | `PROM_IN_TEMPERATURE`, `PROM_IN_HUMIDITY`, `PROM_OUT_TEMPERATURE`, `PROM_OUT_HUMIDITY`, `PROM_PRESSURE` | PromQL query for each value, in °C, % and hPa |

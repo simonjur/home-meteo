@@ -9,7 +9,7 @@ const KINDLE_SCREEN: Viewport = { width: 1072, height: 1448 };
 
 // The SVG renderer cannot read WOFF2, so it uses TTF copies of the web fonts.
 const FONT_FILES = [700, 800].map((weight) =>
-  fileURLToPath(new URL(`./fonts/inter-latin-${weight}-normal.ttf`, import.meta.url)));
+  fileURLToPath(new URL(`./fonts/inter-${weight}.ttf`, import.meta.url)));
 
 function chunk(type: string, data: Buffer): Buffer {
   const body = Buffer.concat([Buffer.from(type, 'latin1'), data]);

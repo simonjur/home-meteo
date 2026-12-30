@@ -1,5 +1,5 @@
 import type { Style } from './style.ts';
-import { box, format, text } from './svg.ts';
+import { box, format, pill, text } from './svg.ts';
 
 // LCD look of the original Garni weather station.
 
@@ -50,25 +50,24 @@ export const garni: Style = {
   maxStretch: 70,
   label: (content) => content,
 
-  clock(parts, stretch) {
+  clock(texts, parts, stretch) {
     return box(8, 0, 584, 120 + stretch)
-      + text('TIME', 22, 26, 18)
+      + text(texts.time, 22, 26, 18)
       + digits(parts.time, 90, 20, 84, 'left', stretch)
-      + text(parts.weekday.slice(0, 3).toUpperCase(), 578, 50, 40, 'end')
+      + text(parts.weekdayShort.toUpperCase(), 578, 50, 40, 'end')
       + digits(parts.date, 580, 68 + stretch, 36, 'right');
   },
 
-  climate(label, reading, _other, stretch) {
-    return box(8, 4, 66, 34)
-      + text(label, 41, 29, 22, 'middle')
-      + text('HUMIDITY', 100, 16, 16)
+  climate(texts, label, reading, _other, stretch) {
+    return pill(label, 14)
+      + text(texts.humidity, 100, 16, 16)
       + digits(format(reading.humidity), 100, 26, 84, 'left', stretch)
       + text('%', 266, 48, 26)
       + text('RH', 266, 109 + stretch, 18)
-      + text('TEMP', 540, 16, 16, 'end')
+      + text(texts.temperatureShort, 540, 16, 16, 'end')
       + digits(format(reading.temperature, 1), 550, 26, 84, 'right', stretch)
       + text('°C', 554, 48, 26);
   },
 
-  pressure: (value, right, y) => digits(value, right, y, 56, 'right') + text('hPa', right + 10, y + 56, 22),
+  pressure: (_texts, value, right, y) => digits(value, right, y, 56, 'right') + text('hPa', right + 10, y + 56, 22),
 };

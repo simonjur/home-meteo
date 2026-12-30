@@ -1,3 +1,5 @@
+import { TEXTS } from './i18n.ts';
+import type { Language, Source, Texts } from './i18n.ts';
 import { STYLES } from './style.ts';
 import type { ClockParts, Reading, Style, StyleName } from './style.ts';
 import { box, format, isNumber, text } from './svg.ts';
@@ -11,7 +13,7 @@ export interface ScreenState {
   timeZone: string;
   indoor: Partial<Reading>;
   outdoor: Partial<Reading>;
-  outdoorSource: string;
+  outdoorSource: Source;
   weather: Partial<Weather>;
 }
 
@@ -75,15 +77,18 @@ function weatherBox(condition: Maybe<Condition>, x: number, y: number): string {
 
 /* ---------- display sections ---------- */
 
-function clockParts(now: Date, timeZone: string): ClockParts {
+function clockParts(now: Date, timeZone: string, { locale }: Texts): ClockParts {
   const parts: Partial<Record<Intl.DateTimeFormatPartTypes, string>> = {};
   new Intl.DateTimeFormat('en-GB', {
-    timeZone, hourCycle: 'h23', weekday: 'long', day: '2-digit', month: '2-digit',
+    timeZone, hourCycle: 'h23', day: '2-digit', month: '2-digit',
     year: 'numeric', hour: '2-digit', minute: '2-digit',
   }).formatToParts(now).forEach(({ type, value }) => { parts[type] = value; });
+  const weekday = (length: 'long' | 'short') =>
+    new Intl.DateTimeFormat(locale, { timeZone, weekday: length }).format(now);
   return {
     time: `${parts.hour}:${parts.minute}`,
-    weekday: parts.weekday ?? '',
+    weekday: weekday('long'),
+    weekdayShort: weekday('short'),
     date: `${parts.day}.${parts.month}.${parts.year}`,
   };
 }
@@ -113,10 +118,11 @@ const translate = (x: number, y: number, content: string) =>
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-function sourceBar({ outdoorSource, weather }: ScreenState, { label }: Style): string {
+function sourceBar({ outdoorSource, weather }: ScreenState, { label }: Style, texts: Texts): string {
+  const degrees = (value: Maybe<number>) => `${format(value, 1, texts.decimalSeparator)}°`;
   return box(8, 0, 584, 38)
-    + text(label(`OUT: ${outdoorSource}`), 22, 26, 20)
-    + text(`24h  ${label('MIN')} ${format(weather.min, 1)}°  ${label('MAX')} ${format(weather.max, 1)}°`, 578, 26, 20, 'end');
+    + text(label(`${texts.out}: ${texts.sources[outdoorSource]}`), 22, 26, 20)
+    + text(`24h  ${label('MIN')} ${degrees(weather.min)}  ${label('MAX')} ${degrees(weather.max)}`, 578, 26, 20, 'end');
 }
 
 // Returns a function that places sections below each other, starting at x.
@@ -130,7 +136,7 @@ function stack(x: number, gap: number) {
 }
 
 // One column. Spare height is shared between the gaps and the pressure bars.
-function portraitParts(state: ScreenState, height: number, style: Style): string[] {
+function portraitParts(state: ScreenState, height: number, style: Style, texts: Texts): string[] {
   const { now, timeZone, indoor, outdoor, weather } = state;
   const spare = (height - PORTRAIT.fixedHeight) / 8;
   const gap = spare * 0.45;
@@ -139,25 +145,25 @@ function portraitParts(state: ScreenState, height: number, style: Style): string
   const arrow = (x: number) => `<polygon points="${x},42 ${x + 30},65 ${x},88 ${x + 10},65"/>`;
 
   return [
-    place(120, style.clock(clockParts(now, timeZone), 0)),
-    place(110, style.climate('IN', indoor, outdoor, 0)),
-    place(38, sourceBar(state, style)),
-    place(110, style.climate('OUT', outdoor, indoor, 0)),
+    place(120, style.clock(texts, clockParts(now, timeZone, texts), 0)),
+    place(110, style.climate(texts, texts.in, indoor, outdoor, 0)),
+    place(38, sourceBar(state, style, texts)),
+    place(110, style.climate(texts, texts.out, outdoor, indoor, 0)),
     place(130, weatherBox(weather.now, 8, 0)
-      + text(style.label('NOW'), 150, 20, 18)
+      + text(style.label(texts.now), 150, 20, 18)
       + arrow(225) + arrow(285) + arrow(345)
       + text('+12h', 450, 20, 18, 'end')
       + weatherBox(weather.next, 462, 0)),
-    place(56, text(style.label('PRESSURE'), 12, 20, 18)
-      + text(style.label('HISTORY'), 12, 42, 18)
-      + style.pressure(format(weather.pressure, 1), 480, 0)),
+    place(56, text(style.label(texts.pressure), 12, 20, 18)
+      + text(style.label(texts.history), 12, 42, 18)
+      + style.pressure(texts, format(weather.pressure, 1), 480, 0)),
     place(blockPitch * 8 + 20, pressureHistory(weather.history || NO_HISTORY, blockPitch, 12, 64.5)),
   ];
 }
 
 // Two columns: readings on the left, forecast and pressure on the right. Spare height
 // makes the digits taller first and then widens the gaps.
-function landscapeParts(state: ScreenState, height: number, style: Style): string[] {
+function landscapeParts(state: ScreenState, height: number, style: Style, texts: Texts): string[] {
   const { now, timeZone, indoor, outdoor, weather } = state;
   const spare = height - LANDSCAPE.fixedHeight;
   const stretch = clamp((spare - 5 * 12) / 3, 0, style.maxStretch);
@@ -167,17 +173,17 @@ function landscapeParts(state: ScreenState, height: number, style: Style): strin
   const placeRight = stack(604, gap);
 
   return [
-    placeLeft(120 + stretch, style.clock(clockParts(now, timeZone), stretch)),
-    placeLeft(110 + stretch, style.climate('IN', indoor, outdoor, stretch)),
-    placeLeft(38, sourceBar(state, style)),
-    placeLeft(110 + stretch, style.climate('OUT', outdoor, indoor, stretch)),
-    placeRight(154, text(style.label('NOW'), 65, 14, 18, 'middle')
+    placeLeft(120 + stretch, style.clock(texts, clockParts(now, timeZone, texts), stretch)),
+    placeLeft(110 + stretch, style.climate(texts, texts.in, indoor, outdoor, stretch)),
+    placeLeft(38, sourceBar(state, style, texts)),
+    placeLeft(110 + stretch, style.climate(texts, texts.out, outdoor, indoor, stretch)),
+    placeRight(154, text(style.label(texts.now), 65, 14, 18, 'middle')
       + text('+12h', 223, 14, 18, 'middle')
       + weatherBox(weather.now, 0, 24)
       + '<polygon points="137,74 152,89 137,104 142,89"/>'
       + weatherBox(weather.next, 158, 24)),
-    placeRight(80, text(style.label('PRESSURE'), 0, 14, 18)
-      + style.pressure(format(weather.pressure, 1), 216, 24)),
+    placeRight(80, text(style.label(texts.pressure), 0, 14, 18)
+      + style.pressure(texts, format(weather.pressure, 1), 216, 24)),
     placeRight(blockPitch * 8 + 20, pressureHistory(weather.history || NO_HISTORY, blockPitch, 0, 32)),
   ];
 }
@@ -185,18 +191,20 @@ function landscapeParts(state: ScreenState, height: number, style: Style): strin
 export interface DisplayOptions {
   style: StyleName;
   rotation: Rotation;
+  language: Language;
 }
 
-const DEFAULT_OPTIONS: DisplayOptions = { style: 'garni', rotation: 0 };
+const DEFAULT_OPTIONS: DisplayOptions = { style: 'garni', rotation: 0, language: 'en' };
 
 export function renderScreen(state: ScreenState, viewport = DEFAULT_VIEWPORT, options = DEFAULT_OPTIONS): string {
   const { rotation } = options;
   const style = STYLES[options.style];
+  const texts = TEXTS[options.language];
   const [across, down] = rotation ? [viewport.height, viewport.width] : [viewport.width, viewport.height];
   const layout = across > down ? LANDSCAPE : PORTRAIT;
   const width = layout.width;
   const height = Math.round(clamp((width * down) / across, layout.minHeight, layout.maxHeight));
-  const parts = layout === LANDSCAPE ? landscapeParts(state, height, style) : portraitParts(state, height, style);
+  const parts = layout === LANDSCAPE ? landscapeParts(state, height, style, texts) : portraitParts(state, height, style, texts);
 
   let content = parts.map((part) => `<g class="part">${part}</g>`).join('');
   if (rotation === 90) content = `<g transform="translate(${height} 0) rotate(90)">${content}</g>`;
@@ -258,7 +266,7 @@ schedule();`;
 
 export function renderPage(state: ScreenState, options = DEFAULT_OPTIONS): string {
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${options.language}">
 <head>
 <meta charset="utf-8">
 <title>Home kindle meteostation</title>

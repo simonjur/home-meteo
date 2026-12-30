@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { parseLanguage } from '../src/i18n.ts';
 import { renderPng } from '../src/png.ts';
 import { fillHistory, parseHistory, parseValue } from '../src/prometheus.ts';
 import { renderScreen } from '../src/render.ts';
@@ -6,7 +7,7 @@ import { parseForecast } from '../src/weather.ts';
 
 test('renders without any data', () => {
   const svg = renderScreen({
-    now: new Date(), timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'NO DATA',
+    now: new Date(), timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'none' as const,
   });
   expect(svg).toMatch(/NO DATA/);
   expect(svg).not.toMatch(/NaN|undefined|Infinity/);
@@ -44,7 +45,7 @@ test.each([
   [1072, 1448, 810], // full Kindle screen
   [1072, 1226, 686], // with browser bars
 ])('fits a %i x %i viewport', (width, height, units) => {
-  const state = { now: new Date(), timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'NO DATA' };
+  const state = { now: new Date(), timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'none' as const };
   expect(renderScreen(state, { width, height })).toContain(`viewBox="0 0 600 ${units}"`);
 });
 
@@ -53,8 +54,8 @@ test.each([
   [1072, 1448, 90, '0 0 666 900'], // browser stays in portrait, page is rotated
   [1072, 1226, 270, '0 0 787 900'],
 ] as const)('uses the landscape layout for %i x %i rotated by %i', (width, height, rotation, viewBox) => {
-  const state = { now: new Date(), timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'NO DATA' };
-  const svg = renderScreen(state, { width, height }, { style: 'garni', rotation });
+  const state = { now: new Date(), timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'none' as const };
+  const svg = renderScreen(state, { width, height }, { style: 'garni', rotation, language: 'en' });
   expect(svg).toContain(`viewBox="${viewBox}"`);
   expect(svg.includes('rotate(')).toBe(rotation !== 0);
   expect(svg).not.toMatch(/NaN|undefined|Infinity/);
@@ -63,10 +64,10 @@ test.each([
 test('modern style uses text instead of seven-segment digits', () => {
   const state = {
     now: new Date('2026-12-30T12:34:00Z'), timeZone: 'UTC', indoor: { temperature: 21.6, humidity: 73 },
-    outdoor: {}, weather: {}, outdoorSource: 'NO DATA',
+    outdoor: {}, weather: {}, outdoorSource: 'none' as const,
   };
   const garni = renderScreen(state);
-  const modern = renderScreen(state, undefined, { style: 'modern', rotation: 0 });
+  const modern = renderScreen(state, undefined, { style: 'modern', rotation: 0, language: 'en' });
   expect(garni).not.toContain('12:34');
   expect(modern).toContain('12:34');
   expect(modern).toContain('Wednesday');
@@ -78,8 +79,8 @@ test.each([
   [undefined, 1072, 1448],
   [{ width: 758, height: 1024 }, 758, 1024],
 ])('exports an 8-bit grayscale PNG of the exact size', (viewport, width, height) => {
-  const state = { now: new Date(), timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'NO DATA' };
-  const png = renderPng(state, viewport, { style: 'modern', rotation: 90 });
+  const state = { now: new Date(), timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'none' as const };
+  const png = renderPng(state, viewport, { style: 'modern', rotation: 90, language: 'en' });
   expect(png.subarray(1, 4).toString()).toBe('PNG');
   expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([width, height]);
   expect([png[24], png[25]]).toEqual([8, 0]); // bit depth, grayscale
@@ -92,4 +93,22 @@ test('fills missing sensor pressure history from the shifted online history', ()
   const online = [980, 979, 978, 977, 976, null, 974, 973, 974];
   expect(fillHistory(sensor, 976, online, 974)).toEqual([982, 981, 980, 979, 978, null, 976, 975, 976]);
   expect(parseHistory({ data: { result: [] } }, start)).toEqual(Array(9).fill(null));
+});
+
+test('shows Czech texts, weekday and decimal comma', () => {
+  const state = {
+    now: new Date('2026-12-30T12:34:00Z'), timeZone: 'UTC', indoor: { temperature: 21.6, humidity: 73 },
+    outdoor: {}, weather: {}, outdoorSource: 'none' as const,
+  };
+  const modern = renderScreen(state, undefined, { style: 'modern', rotation: 0, language: 'cs' });
+  for (const expected of ['Středa', 'Uvnitř', 'Venku: bez dat', 'Vlhkost', '>,</tspan>6']) expect(modern).toContain(expected);
+  expect(modern).not.toMatch(/Humidity|Pressure|Now|Time/);
+  expect(renderScreen(state, undefined, { style: 'garni', rotation: 0, language: 'cs' })).toContain('>ST<');
+});
+
+test.each([
+  [undefined, 'en'], ['', 'en'], ['english', 'en'], ['en_US:en', 'en'],
+  ['cs', 'cs'], ['czech', 'cs'], ['CS', 'cs'], ['cs_CZ:cs', 'cs'],
+])('reads LANGUAGE=%s as %s', (value, language) => {
+  expect(parseLanguage(value)).toBe(language);
 });
