@@ -55,7 +55,8 @@ wifi_signal() {
     return
   fi
   awk -v name="$WIFI_INTERFACE:" '$1 == name {
-    percent = 2 * ($4 + 100)
+    dbm = $4 > 0 ? $4 - 256 : $4 + 0 # some drivers report an unsigned byte
+    percent = 2 * (dbm + 100)
     if (percent > 100) percent = 100
     if (percent < 0) percent = 0
     printf "%d\n", percent
