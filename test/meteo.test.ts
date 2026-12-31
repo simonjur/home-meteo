@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { parseLanguage } from '../src/i18n.ts';
 import { renderPng } from '../src/png.ts';
 import { fillHistory, parseHistory, parseValue } from '../src/prometheus.ts';
-import { renderScreen } from '../src/render.ts';
+import { renderPage, renderScreen } from '../src/render.ts';
 import { parseForecast } from '../src/weather.ts';
 
 test('renders without any data', () => {
@@ -130,4 +130,12 @@ test('shows the network line only when it is reported', () => {
   expect(svg).toContain('Wi-Fi 80%');
   expect(renderScreen(state, undefined, { ...options, network: { wifi: 40 } })).not.toContain('IP');
   expect(renderScreen(state, undefined, options)).not.toContain('Wi-Fi');
+});
+
+test('page keeps the device status in its update requests', () => {
+  const state = { now: new Date(), timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'none' as const };
+  const options = { style: 'modern', rotation: 90, language: 'en' } as const;
+  expect(renderPage(state, { ...options, battery: { level: 10, charging: false }, network: { ip: '192.168.1.20', wifi: 80 } }))
+    .toContain('data-options="style=modern&amp;rotate=90&amp;battery=10&amp;charging=0&amp;ip=192.168.1.20&amp;wifi=80"');
+  expect(renderPage(state, options)).toContain('data-options="style=modern&amp;rotate=90"');
 });

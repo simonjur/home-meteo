@@ -270,6 +270,18 @@ window.onresize = function () {
 update();
 schedule();`;
 
+// The options as a query string, which the page repeats in every update request.
+function toQuery({ style, rotation, battery, network }: DisplayOptions): string {
+  const query = new URLSearchParams({ style, rotate: String(rotation) });
+  if (battery) {
+    query.set('battery', String(battery.level));
+    query.set('charging', battery.charging ? '1' : '0');
+  }
+  if (network?.ip) query.set('ip', network.ip);
+  if (network?.wifi !== undefined) query.set('wifi', String(network.wifi));
+  return query.toString();
+}
+
 export function renderPage(state: ScreenState, options = DEFAULT_OPTIONS): string {
   return `<!DOCTYPE html>
 <html lang="${options.language}">
@@ -288,7 +300,7 @@ svg { display: block; }
 </style>
 </head>
 <body>
-<div id="screen" data-options="style=${options.style}&amp;rotate=${options.rotation}">${renderScreen(state, DEFAULT_VIEWPORT, options)}</div>
+<div id="screen" data-options="${toQuery(options).replaceAll('&', '&amp;')}">${renderScreen(state, DEFAULT_VIEWPORT, options)}</div>
 <script>${CLIENT_SCRIPT}</script>
 </body>
 </html>
