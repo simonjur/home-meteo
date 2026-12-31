@@ -4,3 +4,4 @@ node_modules/
 # Photo with the device serial number
 img_1.png
 kindle/meteo.conf
+tmp/

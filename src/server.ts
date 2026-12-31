@@ -77,7 +77,6 @@ function getState(): ScreenState {
   const sensors = getSensors();
   const indoor = getReading('in');
   const outdoor = getReading('out');
-  const hasSensor = outdoor !== null || sensors.outdoorTemperature !== undefined;
   let { pressure, history } = weather;
   if (sensors.pressure !== undefined) {
     history = fillHistory(sensors.pressureHistory ?? Array<null>(9).fill(null), sensors.pressure, history ?? [], pressure ?? sensors.pressure);
@@ -95,7 +94,7 @@ function getState(): ScreenState {
       temperature: sensors.outdoorTemperature ?? weather.temperature,
       humidity: sensors.outdoorHumidity ?? weather.humidity,
     },
-    outdoorSource: hasSensor ? 'sensor' : DEMO ? 'demo' : weather.temperature !== undefined ? 'online' : 'none',
+    outdoorSource: outdoor ? 'sensor' : sensors.outdoorTemperature !== undefined ? 'prometheus' : DEMO ? 'demo' : weather.temperature !== undefined ? 'online' : 'none',
     weather: {
       ...weather,
       min: sensors.outdoorMin ?? weather.min,

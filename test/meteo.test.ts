@@ -164,6 +164,8 @@ test.each(['garni', 'modern'] as const)('%s style draws all boards with and with
     }
   }
   expect(render(full, 3)).toContain('2.4 mm');
+  expect(render({ ...full, outdoorSource: 'prometheus' }, 2)).toContain('agdatasmart.com');
+  expect(render({ ...full, outdoorSource: 'online' }, 2)).toContain('open-meteo.com');
   // Boards repeat in both directions, so the device does not need to know their number.
   expect(render(full, 4)).toBe(render(full, 1));
   expect(render(full, 0)).toBe(render(full, 3));

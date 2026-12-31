@@ -18,7 +18,10 @@ export interface Texts {
   sources: Record<Source, string>;
 }
 
-export type Source = 'sensor' | 'online' | 'demo' | 'none';
+// Prometheus holds the values of the agdata weather station.
+const SOURCE_SITES = { prometheus: 'agdatasmart.com', online: 'open-meteo.com' };
+
+export type Source = 'prometheus' | 'sensor' | 'online' | 'demo' | 'none';
 
 const en: Texts = {
   locale: 'en-GB',
@@ -34,7 +37,7 @@ const en: Texts = {
   history: 'HISTORY',
   forecast: 'FORECAST',
   today: 'TODAY',
-  sources: { sensor: 'SENSOR', online: 'ONLINE', demo: 'DEMO', none: 'NO DATA' },
+  sources: { ...SOURCE_SITES, sensor: 'SENSOR', demo: 'DEMO', none: 'NO DATA' },
 };
 
 const cs: Texts = {
@@ -51,7 +54,7 @@ const cs: Texts = {
   history: 'HISTORIE',
   forecast: 'PŘEDPOVĚĎ',
   today: 'DNES',
-  sources: { sensor: 'ČIDLO', online: 'ONLINE', demo: 'DEMO', none: 'BEZ DAT' },
+  sources: { ...SOURCE_SITES, sensor: 'ČIDLO', demo: 'DEMO', none: 'BEZ DAT' },
 };
 
 export const TEXTS = { en, cs };
