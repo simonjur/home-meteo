@@ -1,5 +1,4 @@
 import type { Texts } from './i18n.ts';
-import type { Battery } from './svg.ts';
 import { garni } from './garni.ts';
 import { modern } from './modern.ts';
 
@@ -13,7 +12,6 @@ export interface ClockParts {
   weekday: string;
   weekdayShort: string;
   date: string;
-  battery?: Battery | undefined; // only known for devices that report it
 }
 
 // A style decides how text and values look; the layout is shared by all styles.

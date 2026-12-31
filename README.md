@@ -68,9 +68,37 @@ The layout switches to two columns when the browser window is wider than it is t
 | `rotate` | `90` or `270` for landscape content |
 | `w`, `h` | Image size in pixels, 100 to 4000 each |
 | `battery`, `charging` | Battery level in percent, and `1` while charging. The Kindle script adds them by itself |
-| `ip`, `wifi` | IP address and Wi-Fi signal in percent, shown in a line at the bottom. Also added by the Kindle script |
+| `ip`, `wifi` | IP address and Wi-Fi signal in percent, shown in the line above the clock. Also added by the Kindle script |
 
 For example: `http://<server-ip>:3000/screen.png?style=modern&rotate=90`
+
+### Example addresses
+
+For a server started with `npm start` on the same computer. Add `DEMO=1` to `.env` to try them with sample data.
+
+Web page:
+
+- Default: <http://localhost:3000/>
+- Modern style: <http://localhost:3000/?style=modern>
+- Garni, rotated: <http://localhost:3000/?style=garni&rotate=90>
+- Modern, rotated the other way: <http://localhost:3000/?style=modern&rotate=270>
+- With device status: <http://localhost:3000/?style=modern&battery=82&ip=192.168.1.20&wifi=100>
+- Browser size and version: <http://localhost:3000/device>
+
+PNG image:
+
+- Kindle 11, portrait: <http://localhost:3000/screen.png?style=modern>
+- Kindle 11, content rotated: <http://localhost:3000/screen.png?style=modern&rotate=90>
+- Landscape image: <http://localhost:3000/screen.png?style=modern&w=1448&h=1072>
+- Smaller screen: <http://localhost:3000/screen.png?style=garni&w=758&h=1024>
+- Battery charging, weak Wi-Fi: <http://localhost:3000/screen.png?style=modern&battery=57&charging=1&ip=192.168.1.20&wifi=40>
+- Battery almost empty: <http://localhost:3000/screen.png?style=garni&battery=8&ip=192.168.1.20&wifi=80>
+
+In a terminal, put the address in quotes, because `&` has a special meaning there:
+
+```sh
+curl -o meteo.png 'http://localhost:3000/screen.png?style=modern&battery=82&wifi=100'
+```
 
 ### Jailbroken Kindle
 

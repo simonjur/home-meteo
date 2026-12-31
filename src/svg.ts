@@ -30,7 +30,7 @@ export interface Battery {
 }
 
 // Battery icon with the level and, while charging, a bolt. It is 16 units high.
-export function batteryStatus(battery: Battery | undefined, x: number, y: number): string {
+function batteryStatus(battery: Battery | undefined, x: number, y: number): string {
   if (!battery) return '';
   const level = Math.round(battery.level);
   const bolt = battery.charging ? '<polygon points="9,-1 0,9 5,9 3,17 12,6 7,6"/>' : '';
@@ -48,18 +48,21 @@ export interface Network {
   wifi?: number | undefined; // signal in percent
 }
 
-// One line with the address on the left and the Wi-Fi signal on the right, 16 units high.
-export function networkStatus({ ip, wifi }: Network, left: number, right: number): string {
-  let content = ip ? text(`IP ${ip}`, left, 14, 16) : '';
-  if (wifi !== undefined) {
-    const active = Math.ceil(wifi / 20);
-    content += text(`Wi-Fi ${Math.round(wifi)}%`, right - 42, 14, 16, 'end');
-    for (let i = 0; i < 5; i += 1) {
-      const height = 4 + i * 2.5;
-      // Inactive bars are only a short base line, which stays readable on e-ink.
-      const visible = i < active ? height : 2;
-      content += `<rect x="${right - 34 + i * 7}" y="${14 - visible}" width="5" height="${visible}"/>`;
-    }
+function wifiStatus(signal: number, right: number): string {
+  const active = Math.ceil(signal / 20);
+  let content = text(`${Math.round(signal)}%`, right - 42, 14.5, 18, 'end');
+  for (let i = 0; i < 5; i += 1) {
+    // Inactive bars are only a short base line, which stays readable on e-ink.
+    const height = i < active ? 5 + i * 2.5 : 2;
+    content += `<rect x="${right - 34 + i * 7}" y="${15 - height}" width="5" height="${height}"/>`;
   }
   return content;
+}
+
+// Line above the clock: battery on the left, address in the middle, Wi-Fi on the right.
+// It is 16 units high.
+export function deviceStatus(battery: Battery | undefined, network: Network | undefined, width: number): string {
+  return batteryStatus(battery, 12, 0)
+    + (network?.ip ? text(network.ip, width / 2, 14.5, 18, 'middle') : '')
+    + (network?.wifi !== undefined ? wifiStatus(network.wifi, width - 11) : '');
 }

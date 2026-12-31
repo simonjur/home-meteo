@@ -1,5 +1,5 @@
 import type { Style } from './style.ts';
-import { batteryStatus, box, format, pill, text } from './svg.ts';
+import { box, format, pill, text } from './svg.ts';
 
 // LCD look of the original Garni weather station.
 
@@ -53,7 +53,6 @@ export const garni: Style = {
   clock(texts, parts, stretch) {
     return box(8, 0, 584, 120 + stretch)
       + text(texts.time, 22, 26, 18)
-      + batteryStatus(parts.battery, 346, 24)
       + digits(parts.time, 90, 20, 84, 'left', stretch)
       + text(parts.weekdayShort.toUpperCase(), 578, 50, 40, 'end')
       + digits(parts.date, 580, 68 + stretch, 36, 'right');

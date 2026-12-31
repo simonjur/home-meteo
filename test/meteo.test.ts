@@ -9,7 +9,6 @@ test('renders without any data', () => {
   const svg = renderScreen({
     now: new Date(), timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'none' as const,
   });
-  expect(svg).toMatch(/NO DATA/);
   expect(svg).not.toMatch(/NaN|undefined|Infinity/);
 });
 
@@ -101,7 +100,7 @@ test('shows Czech texts, weekday and decimal comma', () => {
     outdoor: {}, weather: {}, outdoorSource: 'none' as const,
   };
   const modern = renderScreen(state, undefined, { style: 'modern', rotation: 0, language: 'cs' });
-  for (const expected of ['Středa', 'Uvnitř', 'Venku: bez dat', 'Vlhkost', '>,</tspan>6']) expect(modern).toContain(expected);
+  for (const expected of ['Středa', 'Uvnitř', 'Venku', 'Vlhkost', '>,</tspan>6']) expect(modern).toContain(expected);
   expect(modern).not.toMatch(/Humidity|Pressure|Now|Time/);
   expect(renderScreen(state, undefined, { style: 'garni', rotation: 0, language: 'cs' })).toContain('>ST<');
 });
@@ -122,14 +121,14 @@ test.each(['garni', 'modern'] as const)('%s style shows the battery only when it
   expect(render()).not.toContain('85%');
 });
 
-test('shows the network line only when it is reported', () => {
+test('shows address and Wi-Fi signal only when it is reported', () => {
   const state = { now: new Date(), timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'none' as const };
   const options = { style: 'modern', rotation: 0, language: 'en' } as const;
   const svg = renderScreen(state, undefined, { ...options, network: { ip: '192.168.1.20', wifi: 80 } });
-  expect(svg).toContain('IP 192.168.1.20');
-  expect(svg).toContain('Wi-Fi 80%');
-  expect(renderScreen(state, undefined, { ...options, network: { wifi: 40 } })).not.toContain('IP');
-  expect(renderScreen(state, undefined, options)).not.toContain('Wi-Fi');
+  expect(svg).toContain('>192.168.1.20<');
+  expect(svg).toContain('>80%<');
+  expect(renderScreen(state, undefined, { ...options, network: { wifi: 40 } })).toContain('>40%<');
+  expect(renderScreen(state, undefined, options)).not.toMatch(/192\.168|80%/);
 });
 
 test('page keeps the device status in its update requests', () => {
