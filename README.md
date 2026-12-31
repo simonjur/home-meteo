@@ -2,6 +2,13 @@
 
 A small TypeScript server that shows a black and white weather station on a Kindle browser.
 
+> [!IMPORTANT]
+> **This project was created with the help of AI.** Most of the code, tests and documentation were written by [Claude Code](https://claude.com/claude-code) from the author's instructions. The author decided what to build and tried it at home, on one jailbroken Kindle 11th generation with firmware 5.19.2.0.1.
+>
+> - It is a hobby project without any warranty. Read the code before you rely on it.
+> - The author created it for their own specific needs. The code is **not** meant to be used in any production codebase or anywhere outside a homelab.
+
+
 ## Run
 
 Create the configuration first:
