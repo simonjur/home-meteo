@@ -19,6 +19,6 @@ export interface Texts {
   sources: Record<Source, string>;
 }
 
-export type Source = 'prometheus' | 'sensor' | 'online' | 'demo' | 'none';
+export type Source = 'prometheus' | 'sensor' | 'online' | 'none';
 
 export type Language = 'en' | 'cs';

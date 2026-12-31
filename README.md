@@ -11,12 +11,12 @@ A small TypeScript server that shows a black and white weather station on a Kind
 
 ## Screenshots
 
-All boards with sample data (`DEMO=1`), first in the `modern` style, then in `garni`:
+All boards with sample data, first in the `modern` style, then in `garni`:
 
 | Weather | Outdoor | Forecast | Radar |
 | --- | --- | --- | --- |
-| ![Weather board, modern style](docs/modern-weather.png) | ![Outdoor board, modern style](docs/modern-outdoor.png) | ![Forecast board, modern style](docs/modern-forecast.png) | ![Radar board, modern style](docs/modern-radar.png) |
-| ![Weather board, garni style](docs/garni-weather.png) | ![Outdoor board, garni style](docs/garni-outdoor.png) | ![Forecast board, garni style](docs/garni-forecast.png) | ![Radar board, garni style](docs/garni-radar.png) |
+| ![Weather board, modern style](tests/layout/expected/portrait-en-modern-weather.png) | ![Outdoor board, modern style](tests/layout/expected/portrait-en-modern-outdoor.png) | ![Forecast board, modern style](tests/layout/expected/portrait-en-modern-forecast.png) | ![Radar board, modern style](tests/layout/expected/portrait-en-modern-radar.png) |
+| ![Weather board, garni style](tests/layout/expected/portrait-en-garni-weather.png) | ![Outdoor board, garni style](tests/layout/expected/portrait-en-garni-outdoor.png) | ![Forecast board, garni style](tests/layout/expected/portrait-en-garni-forecast.png) | ![Radar board, garni style](tests/layout/expected/portrait-en-garni-radar.png) |
 
 ## Run
 
@@ -54,7 +54,6 @@ Then open `http://<server-ip>:3000/` on the Kindle. Without Docker: `npm start`,
 | `PORT` | Listening port, default `3000`. With Docker Compose, the port on the host |
 | `PROMETHEUS_URL` | Optional Prometheus server without login, for example `http://192.168.1.10:9090` |
 | `PROM_IN_TEMPERATURE`, `PROM_IN_HUMIDITY`, `PROM_OUT_TEMPERATURE`, `PROM_OUT_HUMIDITY`, `PROM_PRESSURE` | PromQL query for each value, in °C, % and hPa |
-| `DEMO=1` | Show sample data |
 
 ## Kindle
 
@@ -104,7 +103,7 @@ For example: `http://<server-ip>:3000/screen.png?style=modern&rotate=90`
 
 ### Example addresses
 
-For a server started with `npm start` on the same computer. Add `DEMO=1` to `.env` to try them with sample data.
+For a server started with `npm start` on the same computer.
 
 Web page:
 
@@ -165,6 +164,14 @@ Requires Node.js 24 or newer, which runs TypeScript directly, so there is no bui
 npm install
 npm run typecheck
 npm test
+```
+
+`tests/` has a test file for each source file with logic. They replace the network and the clock, so they need no internet and no Prometheus.
+
+`tests/layout` starts the server with sample data from `tests/providers.ts` and compares every board with an approved image in `tests/layout/expected`. If a test fails, the new image is in `tests/layout/actual`. After an intended change of the layout, update the approved images and look at them before you commit. The screenshots above are the same files:
+
+```sh
+npm run test:update-layout
 ```
 
 ### Fonts

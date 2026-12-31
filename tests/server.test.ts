@@ -1,0 +1,47 @@
+import http from 'node:http';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { startPrometheus } from '../src/prometheus.ts';
+import { startRadar } from '../src/radar.ts';
+import { startWeather } from '../src/weather.ts';
+
+// Checks which providers the configuration starts, without network and without listening.
+vi.mock('../src/prometheus.ts', { spy: true });
+vi.mock('../src/radar.ts', { spy: true });
+vi.mock('../src/weather.ts', { spy: true });
+
+beforeEach(() => {
+  vi.resetModules();
+  for (const name of ['CITY', 'COUNTRY', 'LATITUDE', 'LONGITUDE', 'TZ', 'PORT', 'PROMETHEUS_URL', 'PROM_OUT_TEMPERATURE']) vi.stubEnv(name, undefined);
+  vi.spyOn(process, 'loadEnvFile').mockImplementation(() => {});
+  vi.spyOn(process, 'on').mockReturnValue(process);
+  vi.spyOn(http.Server.prototype, 'listen').mockReturnThis();
+  vi.mocked(startWeather).mockReset().mockReturnValue(() => null);
+  vi.mocked(startPrometheus).mockReset().mockReturnValue(() => ({}));
+  vi.mocked(startRadar).mockReset().mockReturnValue(() => null);
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+test('starts with defaults and without Prometheus', async () => {
+  await import('../src/server.ts');
+  expect(startWeather).toHaveBeenCalledWith({ city: 'Litomyšl', country: 'CZ', timeZone: 'Europe/Prague' });
+  expect(startRadar).toHaveBeenCalled();
+  expect(startPrometheus).not.toHaveBeenCalled();
+  expect(http.Server.prototype.listen).toHaveBeenCalledWith(3000, expect.any(Function));
+});
+
+test('passes the configuration on and has no radar outside Czechia', async () => {
+  vi.stubEnv('CITY', 'Berlin');
+  vi.stubEnv('COUNTRY', 'DE');
+  vi.stubEnv('PORT', '8080');
+  vi.stubEnv('PROMETHEUS_URL', 'http://prometheus');
+  vi.stubEnv('PROM_OUT_TEMPERATURE', 'out_t');
+  await import('../src/server.ts');
+  expect(startWeather).toHaveBeenCalledWith(expect.objectContaining({ city: 'Berlin', country: 'DE' }));
+  expect(startPrometheus).toHaveBeenCalledWith(expect.objectContaining({ url: 'http://prometheus', outdoorTemperature: 'out_t' }));
+  expect(startRadar).not.toHaveBeenCalled();
+  expect(http.Server.prototype.listen).toHaveBeenCalledWith('8080', expect.any(Function));
+});

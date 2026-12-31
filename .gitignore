@@ -5,3 +5,4 @@ node_modules/
 img_1.png
 kindle/meteo.conf
 tmp/
+tests/layout/actual/

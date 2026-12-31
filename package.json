@@ -6,7 +6,8 @@
   "scripts": {
     "test": "vitest run",
     "start": "node src/server.ts",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "test:update-layout": "UPDATE_LAYOUT=1 vitest run tests/layout"
   },
   "repository": {
     "type": "git",

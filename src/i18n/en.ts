@@ -18,5 +18,5 @@ export const en: Texts = {
   radar: 'RADAR',
   inAnHour: 'IN 1 HOUR',
   rain: ['LIGHT', 'MODERATE', 'HEAVY', 'STORM'],
-  sources: { ...SOURCE_SITES, sensor: 'SENSOR', demo: 'DEMO', none: 'NO DATA' },
+  sources: { ...SOURCE_SITES, sensor: 'SENSOR', none: 'NO DATA' },
 };

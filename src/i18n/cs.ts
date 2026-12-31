@@ -18,5 +18,5 @@ export const cs: Texts = {
   radar: 'RADAR',
   inAnHour: 'ZA HODINU',
   rain: ['SLABÝ', 'STŘEDNÍ', 'SILNÝ', 'BOUŘKA'],
-  sources: { ...SOURCE_SITES, sensor: 'ČIDLO', demo: 'DEMO', none: 'BEZ DAT' },
+  sources: { ...SOURCE_SITES, sensor: 'ČIDLO', none: 'BEZ DAT' },
 };
