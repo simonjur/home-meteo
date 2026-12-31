@@ -22,6 +22,7 @@ export interface Weather {
   temperatureHistory: (number | null)[]; // hourly, last 24 hours
   humidityHistory: (number | null)[];
   days: Day[];
+  location?: Coordinates | undefined;
 }
 
 export interface Forecast {
@@ -50,9 +51,9 @@ export interface Forecast {
   };
 }
 
-interface Coordinates {
-  latitude: number | string;
-  longitude: number | string;
+export interface Coordinates {
+  latitude: number;
+  longitude: number;
 }
 
 interface WeatherOptions {
@@ -144,7 +145,7 @@ async function findCity(city: string, country: string): Promise<Coordinates> {
 
 // Coordinates win over the city name when both are given.
 export function startWeather({ city, country, timeZone, latitude, longitude }: WeatherOptions): () => Weather | null {
-  let location: Coordinates | null = latitude && longitude ? { latitude, longitude } : null;
+  let location: Coordinates | null = latitude && longitude ? { latitude: Number(latitude), longitude: Number(longitude) } : null;
   let latest: Weather | null = null;
   let fetchedAt = 0;
 
@@ -152,7 +153,7 @@ export function startWeather({ city, country, timeZone, latitude, longitude }: W
     let delay = REFRESH_MS;
     try {
       location = location || await findCity(city, country);
-      latest = parseForecast(await getJson<Forecast>('https://api.open-meteo.com/v1/forecast', {
+      const forecast = await getJson<Forecast>('https://api.open-meteo.com/v1/forecast', {
         latitude: String(location.latitude),
         longitude: String(location.longitude),
         current: 'temperature_2m,relative_humidity_2m,surface_pressure,weather_code,is_day',
@@ -162,7 +163,8 @@ export function startWeather({ city, country, timeZone, latitude, longitude }: W
         past_days: '1',
         forecast_days: '6',
         timeformat: 'unixtime',
-      }));
+      });
+      latest = { ...parseForecast(forecast), location };
       fetchedAt = Date.now();
     } catch (error) {
       console.error('Weather update failed:', error instanceof Error ? error.message : error);

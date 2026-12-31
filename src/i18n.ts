@@ -15,6 +15,9 @@ export interface Texts {
   history: string;
   forecast: string;
   today: string;
+  radar: string;
+  inAnHour: string;
+  rain: [string, string, string, string]; // light to storm
   sources: Record<Source, string>;
 }
 
@@ -37,6 +40,9 @@ const en: Texts = {
   history: 'HISTORY',
   forecast: 'FORECAST',
   today: 'TODAY',
+  radar: 'RADAR',
+  inAnHour: 'IN 1 HOUR',
+  rain: ['LIGHT', 'MODERATE', 'HEAVY', 'STORM'],
   sources: { ...SOURCE_SITES, sensor: 'SENSOR', demo: 'DEMO', none: 'NO DATA' },
 };
 
@@ -54,6 +60,9 @@ const cs: Texts = {
   history: 'HISTORIE',
   forecast: 'PŘEDPOVĚĎ',
   today: 'DNES',
+  radar: 'RADAR',
+  inAnHour: 'ZA HODINU',
+  rain: ['SLABÝ', 'STŘEDNÍ', 'SILNÝ', 'BOUŘKA'],
   sources: { ...SOURCE_SITES, sensor: 'ČIDLO', demo: 'DEMO', none: 'BEZ DAT' },
 };
 

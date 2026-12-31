@@ -1,8 +1,10 @@
+import { deflateSync } from 'node:zlib';
 import { expect, test } from 'vitest';
 import { parseLanguage } from '../src/i18n.ts';
 import { renderPng } from '../src/png.ts';
 import { fillHistory, parseHistory, parseValue } from '../src/prometheus.ts';
 import { renderPage, renderScreen } from '../src/render.ts';
+import { decodePng, levelFromColor, readTar, toImagePoint, toRadarImage } from '../src/radar.ts';
 import { parseForecast } from '../src/weather.ts';
 
 test('renders without any data', () => {
@@ -170,4 +172,67 @@ test.each(['garni', 'modern'] as const)('%s style draws all boards with and with
   expect(render(full, 4)).toBe(render(full, 1));
   expect(render(full, 0)).toBe(render(full, 3));
   expect(render(full, -1)).toBe(render(full, 2));
+});
+
+test('reads radar images', () => {
+  // Each row uses another PNG filter; all of them describe the same pixels.
+  const pixel = (x: number, y: number) => (x * 7 + y * 13) % 256;
+  const at = (x: number, y: number) => (x < 0 || y < 0 ? 0 : pixel(x, y));
+  const paeth = (a: number, b: number, c: number) => {
+    const p = a + b - c;
+    const [pa, pb, pc] = [Math.abs(p - a), Math.abs(p - b), Math.abs(p - c)];
+    return pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+  };
+  const rows = Buffer.alloc(681 * 460);
+  for (let y = 0; y < 460; y += 1) {
+    rows[y * 681] = y % 5;
+    for (let x = 0; x < 680; x += 1) {
+      const [a, b, c] = [at(x - 1, y), at(x, y - 1), at(x - 1, y - 1)];
+      rows[y * 681 + 1 + x] = pixel(x, y) - [0, a, b, Math.floor((a + b) / 2), paeth(a, b, c)][y % 5]!;
+    }
+  }
+  const chunk = (type: string, data: Buffer) => {
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(data.length);
+    return Buffer.concat([length, Buffer.from(type), data, Buffer.alloc(4)]);
+  };
+  const header = Buffer.from([0, 0, 680 >> 8, 680 & 255, 0, 0, 460 >> 8, 460 & 255, 8, 3, 0, 0, 0]);
+  const png = Buffer.concat([Buffer.alloc(8), chunk('IHDR', header), chunk('IDAT', deflateSync(rows)), chunk('IEND', Buffer.alloc(0))]);
+  const pixels = decodePng(png);
+  expect(pixels.every((value, index) => value === pixel(index % 680, Math.floor(index / 680)))).toBe(true);
+  header[9] = 2;
+  expect(() => decodePng(Buffer.concat([Buffer.alloc(8), chunk('IHDR', header)]))).toThrow('format');
+
+  const file = (name: string, content: string) => {
+    const block = Buffer.alloc(1024);
+    block.write(name, 0);
+    block.write(content.length.toString(8).padStart(11, '0'), 124);
+    block.write(content, 512);
+    return block;
+  };
+  const archive = Buffer.concat([file('a/x.10.png', 'ten'), file('a/x.60.png', 'sixty'), Buffer.alloc(1024)]);
+  expect(readTar(archive, '.60.png')?.toString()).toBe('sixty');
+  expect(readTar(archive, '.70.png')).toBeUndefined();
+});
+
+test('turns radar colors into a map', () => {
+  // 4, 8, 24, 36, 48 and 60 dBZ, then rain above the ground, text and no data
+  expect([195, 194, 190, 187, 184, 181, 130, 145, 0, 242].map(levelFromColor)).toEqual([0, 1, 2, 3, 4, 4, 0, 0, 0, 0]);
+  expect(toRadarImage((x, y) => (y === 5 && x >= 10 && x < 13 ? 2 : 0))).toEqual(['', 'M10 5h3v1.05h-3z', '', '']);
+  // The radar Brdy-Praha
+  const { x, y } = toImagePoint(49.658, 13.818);
+  expect([Math.round(x), Math.round(y)]).toEqual([183, 285]);
+
+  const state = { now: new Date(), timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'none' as const };
+  const image = ['M1 1h1v1h-1z', '', '', ''];
+  const options = { style: 'modern', rotation: 0, language: 'en', board: 4 } as const;
+  for (const viewport of [undefined, { width: 1448, height: 1072 }]) {
+    const svg = renderScreen({ ...state, radar: { time: Date.parse('2026-12-31T10:05Z'), now: image, inAnHour: image } }, viewport, options);
+    expect(svg).toContain('10:05');
+    expect(svg).toContain('11:05');
+    expect(svg).not.toMatch(/NaN|undefined|No data/);
+    expect(renderScreen({ ...state, radar: null }, viewport, options)).toContain('No data');
+  }
+  // Without radar there are only three boards.
+  expect(renderScreen(state, undefined, options)).toBe(renderScreen(state, undefined, { ...options, board: 1 }));
 });

@@ -1,7 +1,8 @@
-import { forecastBoard, outdoorBoard } from './boards.ts';
+import { forecastBoard, outdoorBoard, radarBoard } from './boards.ts';
 import { clockParts, TEXTS } from './i18n.ts';
 import type { Language, Source, Texts } from './i18n.ts';
 import { weatherBox } from './icons.ts';
+import type { Radar } from './radar.ts';
 import { STYLES } from './style.ts';
 import type { Reading, Style, StyleName } from './style.ts';
 import { clamp, deviceStatus, format, isNumber, text, translate } from './svg.ts';
@@ -9,7 +10,8 @@ import type { Battery, Network } from './svg.ts';
 import type { Weather } from './weather.ts';
 
 // Draws the whole display as one SVG, so it scales to any Kindle screen without
-// relying on modern CSS. Everything is pure black on white for e-ink.
+// relying on modern CSS. Everything is pure black on white for e-ink,
+// except for the grays of the radar.
 export interface ScreenState {
   now: Date;
   timeZone: string;
@@ -17,6 +19,7 @@ export interface ScreenState {
   outdoor: Partial<Reading>;
   outdoorSource: Source;
   weather: Partial<Weather>;
+  radar?: Radar | null | undefined; // null: no current data, undefined: no radar board
   outdoorHistory?: { temperature: (number | null)[]; humidity: (number | null)[] } | undefined; // last 24 hours
 }
 
@@ -133,15 +136,13 @@ export interface DisplayOptions {
 
 const DEFAULT_OPTIONS: DisplayOptions = { style: 'garni', rotation: 0, language: 'en' };
 
-const BOARD_COUNT = 3;
-
-function boardIndex(board = 1): number {
-  return (((board - 1) % BOARD_COUNT) + BOARD_COUNT) % BOARD_COUNT;
+function boardIndex(count: number, board = 1): number {
+  return (((board - 1) % count) + count) % count;
 }
 
-function boardDots(active: number, center: number, y: number): string {
-  return Array.from({ length: BOARD_COUNT }, (_, index) => {
-    const x = center + (index - (BOARD_COUNT - 1) / 2) * 20;
+function boardDots(active: number, count: number, center: number, y: number): string {
+  return Array.from({ length: count }, (_, index) => {
+    const x = center + (index - (count - 1) / 2) * 20;
     return `<circle cx="${x}" cy="${y}" r="5" fill="${index === active ? '#000' : '#fff'}" stroke="#000" stroke-width="2"/>`;
   }).join('');
 }
@@ -157,11 +158,12 @@ export function renderScreen(state: ScreenState, viewport = DEFAULT_VIEWPORT, op
   const height = Math.round(clamp((width * down) / across, layout.minHeight + header + (options.board === undefined ? 0 : DOTS_HEIGHT), layout.maxHeight));
   const footer = options.board === undefined ? 0 : DOTS_HEIGHT;
   const mainHeight = height - header - footer;
-  const board = boardIndex(options.board);
   const weatherBoard = layout === LANDSCAPE ? landscapeParts : portraitParts;
+  const otherBoards = [outdoorBoard, forecastBoard, ...(state.radar === undefined ? [] : [radarBoard])];
+  const board = boardIndex(otherBoards.length + 1, options.board);
   let parts = board === 0
     ? weatherBoard(state, mainHeight, style, texts)
-    : [outdoorBoard, forecastBoard][board - 1]!(state, width, mainHeight, style, texts);
+    : otherBoards[board - 1]!(state, width, mainHeight, style, texts);
   if (header) {
     parts = [
       translate(0, 8, deviceStatus(options.battery, options.network, width)),
@@ -169,7 +171,7 @@ export function renderScreen(state: ScreenState, viewport = DEFAULT_VIEWPORT, op
     ];
   }
 
-  if (footer) parts.push(boardDots(board, width / 2, height - 9));
+  if (footer) parts.push(boardDots(board, otherBoards.length + 1, width / 2, height - 9));
 
   let content = parts.map((part) => `<g class="part">${part}</g>`).join('');
   if (rotation === 90) content = `<g transform="translate(${height} 0) rotate(90)">${content}</g>`;

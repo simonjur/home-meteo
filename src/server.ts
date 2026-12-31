@@ -4,6 +4,8 @@ import { parseLanguage } from './i18n.ts';
 import { renderPng } from './png.ts';
 import { fillHistory, startPrometheus } from './prometheus.ts';
 import type { PrometheusValues } from './prometheus.ts';
+import { startRadar, toRadarImage } from './radar.ts';
+import type { Radar } from './radar.ts';
 import { renderDevicePage, renderPage, renderScreen } from './render.ts';
 import type { DisplayOptions, ScreenState, Viewport } from './render.ts';
 import type { Reading } from './style.ts';
@@ -33,6 +35,7 @@ const DEMO_WEATHER: Weather = {
   history: [1007, 1007, 1006, 1008, 1009, 1008, 1009, 1008, 1010.8],
   temperatureHistory: [16, 15.5, 15, 14.6, 14.2, 14.5, 15.8, 17.5, 19, 20.6, 22, 23.4, 24.3, 24.6, 24.2, 23],
   humidityHistory: [80, 82, 84, 86, 88, 86, 80, 74, 68, 62, 58, 55, 54, 56, 61, 68],
+  location: { latitude: 49.868, longitude: 16.313 },
   days: [
     { condition: 'rain', min: 14, max: 23, rain: 4.2, rainChance: 80 },
     { condition: 'partly', min: 12, max: 22, rain: 0.3, rainChance: 25 },
@@ -49,6 +52,18 @@ const getWeather = DEMO ? () => DEMO_WEATHER : startWeather({
   latitude: env.LATITUDE,
   longitude: env.LONGITUDE,
 });
+
+// Two round showers that move to the east.
+function demoRadar(): Radar {
+  const image = (shift: number) => toRadarImage((x, y) => {
+    const distance = Math.min(Math.hypot(x - 180 - shift, (y - 230) * 1.4), Math.hypot(x - 330 - shift, (y - 320) * 2) * 1.5);
+    return distance < 12 ? 4 : distance < 28 ? 3 : distance < 50 ? 2 : distance < 85 ? 1 : 0;
+  });
+  return { time: Math.floor(Date.now() / 300000) * 300000, now: image(0), inAnHour: image(60) };
+}
+
+// The radar covers only Czechia.
+const getRadar: () => Radar | null | undefined = (env.COUNTRY || 'CZ').toUpperCase() !== 'CZ' ? () => undefined : DEMO ? demoRadar : startRadar();
 
 const getSensors: () => Partial<PrometheusValues> = DEMO || !env.PROMETHEUS_URL ? () => ({}) : startPrometheus({
   url: env.PROMETHEUS_URL,
@@ -102,6 +117,7 @@ function getState(): ScreenState {
       pressure,
       history,
     },
+    radar: getRadar(),
     outdoorHistory: {
       temperature: sensors.temperatureHistory ?? weather.temperatureHistory ?? [],
       humidity: sensors.humidityHistory ?? weather.humidityHistory ?? [],
