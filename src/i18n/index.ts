@@ -1,12 +1,9 @@
-import type { ClockParts } from '../styles/index.ts';
 import { cs } from './cs.ts';
 import { en } from './en.ts';
-import type { Texts } from './texts.ts';
+import type { Language, Texts } from './types.ts';
+import type { ClockParts } from '../styles/types.ts';
 
-export type { Source, Texts } from './texts.ts';
-
-export const TEXTS = { en, cs };
-export type Language = keyof typeof TEXTS;
+export const TEXTS: Record<Language, Texts> = { en, cs };
 
 // Accepts codes and names. Linux may set LANGUAGE to a list such as "cs_CZ:cs", so only
 // the beginning counts. Anything else means English.

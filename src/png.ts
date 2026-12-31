@@ -2,7 +2,7 @@ import { Resvg } from '@resvg/resvg-js';
 import { fileURLToPath } from 'node:url';
 import { crc32, deflateSync } from 'node:zlib';
 import { renderScreen } from './render.ts';
-import type { DisplayOptions, ScreenState, Viewport } from './render.ts';
+import type { DisplayOptions, ScreenState, Viewport } from './types/display.ts';
 
 // Full screen of the Kindle 11th generation.
 const KINDLE_SCREEN: Viewport = { width: 1072, height: 1448 };

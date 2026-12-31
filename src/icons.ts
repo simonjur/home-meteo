@@ -1,6 +1,6 @@
 import { box, text } from './svg.ts';
-import type { Maybe } from './svg.ts';
-import type { Condition } from './weather.ts';
+import type { Maybe } from './types/display.ts';
+import type { Condition } from './types/weather.ts';
 
 // Weather icons, 130 x 130 units.
 

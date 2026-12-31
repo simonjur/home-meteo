@@ -19,7 +19,6 @@ export interface Texts {
   sources: Record<Source, string>;
 }
 
-// Prometheus holds the values of the agdata weather station.
-export const SOURCE_SITES = { prometheus: 'agdatasmart.com', online: 'open-meteo.com' };
-
 export type Source = 'prometheus' | 'sensor' | 'online' | 'demo' | 'none';
+
+export type Language = 'en' | 'cs';

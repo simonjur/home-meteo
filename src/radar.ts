@@ -1,16 +1,8 @@
 import { inflateSync } from 'node:zlib';
+import type { Radar, RadarImage } from './types/radar.ts';
 
 // Precipitation radar of the Czech Hydrometeorological Institute (CHMI), CC BY 4.0.
 // Format: https://opendata.chmi.cz/meteorology/weather/radar/radar_popis_cz.pdf
-
-// One SVG path for each intensity, from light rain to storm, in image pixels.
-export type RadarImage = string[];
-
-export interface Radar {
-  time: number; // end of the measurement in milliseconds
-  now: RadarImage;
-  inAnHour?: RadarImage | undefined;
-}
 
 const BASE_URL = 'https://opendata.chmi.cz/meteorology/weather/radar/composite';
 const WIDTH = 680;

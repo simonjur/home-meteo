@@ -1,5 +1,6 @@
+import type { Battery, Maybe, Network } from './types/display.ts';
+
 // Small helpers shared by all styles.
-export type Maybe<T> = T | null | undefined;
 
 export function text(content: string, x: number, y: number, size: number, anchor: 'start' | 'middle' | 'end' = 'start'): string {
   return `<text x="${x}" y="${y}" font-size="${size}" font-weight="bold" text-anchor="${anchor}">${content}</text>`;
@@ -24,11 +25,6 @@ export function format(value: Maybe<number>, decimals = 0, separator = '.'): str
     .replace('.', separator);
 }
 
-export interface Battery {
-  level: number; // percent
-  charging: boolean;
-}
-
 // Battery icon with the level and, while charging, a bolt. It is 16 units high.
 function batteryStatus(battery: Battery | undefined, x: number, y: number): string {
   if (!battery) return '';
@@ -41,11 +37,6 @@ function batteryStatus(battery: Battery | undefined, x: number, y: number): stri
     + text(`${level}%`, 41, 14.5, 18)
     + (bolt && `<g transform="translate(${level > 99 ? 97 : 87} 0)">${bolt}</g>`)
     + '</g>';
-}
-
-export interface Network {
-  ip?: string | undefined;
-  wifi?: number | undefined; // signal in percent
 }
 
 function wifiStatus(signal: number, right: number): string {

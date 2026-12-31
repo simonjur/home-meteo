@@ -1,3 +1,5 @@
+import type { History, HistoryName, PrometheusValues, ValueName } from './types/prometheus.ts';
+
 // Reads sensor values from Prometheus, one PromQL query per displayed value.
 const REFRESH_MS = 60 * 1000;
 const MAX_AGE_MS = 10 * 60 * 1000;
@@ -6,17 +8,15 @@ const HISTORY_POINTS = 9; // 24 hours ago until now
 const CHART_STEP = 30 * 60; // seconds
 const CHART_POINTS = 49;
 
-export interface QueryResponse {
+interface QueryResponse {
   data: { result: { value: [number, string] }[] };
 }
 
-export interface RangeResponse {
+interface RangeResponse {
   data: { result: { values: [number, string][] }[] };
 }
 
-export type History = (number | null)[];
-
-export interface PrometheusOptions {
+interface PrometheusOptions {
   url: string;
   indoorTemperature?: string | undefined;
   indoorHumidity?: string | undefined;
@@ -24,13 +24,6 @@ export interface PrometheusOptions {
   outdoorHumidity?: string | undefined;
   pressure?: string | undefined;
 }
-
-type ValueName =
-  'indoorTemperature' | 'indoorHumidity' | 'outdoorTemperature' | 'outdoorHumidity' | 'outdoorMin' | 'outdoorMax' | 'pressure';
-
-type HistoryName = 'pressureHistory' | 'temperatureHistory' | 'humidityHistory';
-
-export type PrometheusValues = Record<ValueName, number | undefined> & Record<HistoryName, History | undefined>;
 
 export function parseValue(response: QueryResponse): number | undefined {
   const [first] = response.data.result;

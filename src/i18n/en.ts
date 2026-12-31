@@ -1,5 +1,5 @@
-import { SOURCE_SITES } from './texts.ts';
-import type { Texts } from './texts.ts';
+import { SOURCE_SITES } from './sources.ts';
+import type { Texts } from './types.ts';
 
 export const en: Texts = {
   locale: 'en-GB',

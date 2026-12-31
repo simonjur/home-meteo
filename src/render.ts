@@ -1,39 +1,19 @@
 import { forecastBoard, outdoorBoard, radarBoard } from './boards.ts';
 import { clockParts, TEXTS } from './i18n/index.ts';
-import type { Language, Source, Texts } from './i18n/index.ts';
 import { weatherBox } from './icons.ts';
-import type { Radar } from './radar.ts';
 import { STYLES } from './styles/index.ts';
-import type { Reading, Style, StyleName } from './styles/index.ts';
 import { clamp, deviceStatus, format, isNumber, text, translate } from './svg.ts';
-import type { Battery, Network } from './svg.ts';
-import type { Weather } from './weather.ts';
+import type { Texts } from './i18n/types.ts';
+import type { Style } from './styles/types.ts';
+import type { DisplayOptions, ScreenState, Viewport } from './types/display.ts';
 
 // Draws the whole display as one SVG, so it scales to any Kindle screen without
 // relying on modern CSS. Everything is pure black on white for e-ink,
 // except for the grays of the radar.
-export interface ScreenState {
-  now: Date;
-  timeZone: string;
-  indoor: Partial<Reading>;
-  outdoor: Partial<Reading>;
-  outdoorSource: Source;
-  weather: Partial<Weather>;
-  radar?: Radar | null | undefined; // null: no current data, undefined: no radar board
-  outdoorHistory?: { temperature: (number | null)[]; humidity: (number | null)[] } | undefined; // last 24 hours
-}
-
-export interface Viewport {
-  width: number;
-  height: number;
-}
 
 // Kindle 11th generation: 1072 x 1448 pixels, less an estimated 222 pixels for the
 // browser bars. Used only for the first paint; the page then reports its real size.
 const DEFAULT_VIEWPORT: Viewport = { width: 1072, height: 1226 };
-
-// Degrees clockwise, for browsers that stay in portrait when the device is turned.
-export type Rotation = 0 | 90 | 270;
 
 // Sizes in drawing units. The fixed height is the sum of all sections without gaps
 // (landscape: of the left column).
@@ -123,15 +103,6 @@ function landscapeParts(state: ScreenState, height: number, style: Style, texts:
       + style.pressure(texts, format(weather.pressure, 1), 216, 24)),
     placeRight(blockPitch * 8 + 20, pressureHistory(weather.history || NO_HISTORY, blockPitch, 0, 32)),
   ];
-}
-
-export interface DisplayOptions {
-  style: StyleName;
-  rotation: Rotation;
-  language: Language;
-  board?: number | undefined; // 1 is the weather; the boards repeat after the last one
-  battery?: Battery | undefined;
-  network?: Network | undefined;
 }
 
 const DEFAULT_OPTIONS: DisplayOptions = { style: 'garni', rotation: 0, language: 'en' };

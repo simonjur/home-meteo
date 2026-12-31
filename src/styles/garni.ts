@@ -1,5 +1,5 @@
-import type { Style } from './index.ts';
 import { box, format, pill, text } from '../svg.ts';
+import type { Style } from './types.ts';
 
 // LCD look of the original Garni weather station.
 
