@@ -5,9 +5,9 @@ on:
     branches: [main]
     tags: ['v*']
     # Documentation is not part of the image. Tags are always built.
-    paths-ignore: ['**.md']
+    paths-ignore: ['**.md', 'docs/**']
   pull_request:
-    paths-ignore: ['**.md']
+    paths-ignore: ['**.md', 'docs/**']
   workflow_dispatch:
 
 # A newer push cancels older runs, so an old run can never overwrite a newer image.

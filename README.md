@@ -9,6 +9,15 @@ A small TypeScript server that shows a black and white weather station on a Kind
 > - The author created it for their own specific needs. The code is **not** meant to be used in any production codebase or anywhere outside a homelab.
 
 
+## Screenshots
+
+All boards with sample data (`DEMO=1`), first in the `modern` style, then in `garni`:
+
+| Weather | Outdoor | Forecast | Radar |
+| --- | --- | --- | --- |
+| ![Weather board, modern style](docs/modern-weather.png) | ![Outdoor board, modern style](docs/modern-outdoor.png) | ![Forecast board, modern style](docs/modern-forecast.png) | ![Radar board, modern style](docs/modern-radar.png) |
+| ![Weather board, garni style](docs/garni-weather.png) | ![Outdoor board, garni style](docs/garni-outdoor.png) | ![Forecast board, garni style](docs/garni-forecast.png) | ![Radar board, garni style](docs/garni-radar.png) |
+
 ## Run
 
 Create the configuration first:
