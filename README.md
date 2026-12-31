@@ -51,6 +51,16 @@ The layout targets the Kindle 11th generation (1072 x 1448) and adapts to the he
 
 Options can be combined, for example `?style=modern&rotate=90`.
 
+### Boards
+
+There are three boards; the dots at the bottom show the active one:
+
+1. Weather
+2. Outdoor details: source of the values, 24 hour minimum and maximum, temperature and humidity charts
+3. Forecast for 5 days
+
+Click or tap the right half of the page for the next board and the left half for the previous one. `?board=2` opens a board directly.
+
 ### Landscape
 
 The layout switches to two columns when the browser window is wider than it is tall. If the Kindle browser stays in portrait when you turn the device, rotate the page itself:
@@ -66,6 +76,7 @@ The layout switches to two columns when the browser window is wider than it is t
 | --- | --- |
 | `style` | `garni` (default) or `modern` |
 | `rotate` | `90` or `270` for landscape content |
+| `board` | `1` to `3`, also draws the dots. Without it, the weather board without dots |
 | `w`, `h` | Image size in pixels, 100 to 4000 each |
 | `battery`, `charging` | Battery level in percent, and `1` while charging. The Kindle script adds them by itself |
 | `ip`, `wifi` | IP address and Wi-Fi signal in percent, shown in the line above the clock. Also added by the Kindle script |
@@ -82,6 +93,8 @@ Web page:
 - Modern style: <http://localhost:3000/?style=modern>
 - Garni, rotated: <http://localhost:3000/?style=garni&rotate=90>
 - Modern, rotated the other way: <http://localhost:3000/?style=modern&rotate=270>
+- Outdoor details: <http://localhost:3000/?style=modern&board=2>
+- Forecast: <http://localhost:3000/?style=modern&board=3>
 - With device status: <http://localhost:3000/?style=modern&battery=82&ip=192.168.1.20&wifi=100>
 - Browser size and version: <http://localhost:3000/device>
 
@@ -90,6 +103,8 @@ PNG image:
 - Kindle 11, portrait: <http://localhost:3000/screen.png?style=modern>
 - Kindle 11, content rotated: <http://localhost:3000/screen.png?style=modern&rotate=90>
 - Landscape image: <http://localhost:3000/screen.png?style=modern&w=1448&h=1072>
+- Outdoor details: <http://localhost:3000/screen.png?style=modern&board=2>
+- Forecast, landscape: <http://localhost:3000/screen.png?style=garni&board=3&w=1448&h=1072>
 - Smaller screen: <http://localhost:3000/screen.png?style=garni&w=758&h=1024>
 - Battery charging, weak Wi-Fi: <http://localhost:3000/screen.png?style=modern&battery=57&charging=1&ip=192.168.1.20&wifi=40>
 - Battery almost empty: <http://localhost:3000/screen.png?style=garni&battery=8&ip=192.168.1.20&wifi=80>
@@ -114,6 +129,10 @@ It asks for the server address and the Kindle password, shows a test image, and 
 ssh root@<kindle-ip> sh /mnt/us/meteo/meteo.sh stop     # also: start, status, once
 ./kindle/install.sh root@<kindle-ip> --uninstall        # remove everything
 ```
+
+Tap the right half of the screen for the next board and the left half for the previous one. After 5 minutes without a touch, the weather returns. While the display runs, the Kindle interface gets no touches. Hold a finger on the screen for 5 seconds and lift it to end the display and return to the Kindle; start it again with `meteo.sh start` or by restarting the Kindle. Set `TOUCH=0` in `kindle/meteo.conf` to turn this off.
+
+Touches are read by the small program `kindle/touch`. To build it from `touch.c` yourself, run `kindle/build-touch.sh` (needs Docker).
 
 The script uses [FBInk](https://github.com/NiLuJe/FBInk) if installed, otherwise the built-in `eips`. It keeps the Kindle awake, so leave it on a charger.
 

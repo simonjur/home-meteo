@@ -66,3 +66,8 @@ export function deviceStatus(battery: Battery | undefined, network: Network | un
     + (network?.ip ? text(network.ip, width / 2, 14.5, 18, 'middle') : '')
     + (network?.wifi !== undefined ? wifiStatus(network.wifi, width - 11) : '');
 }
+
+export const translate = (x: number, y: number, content: string) =>
+  `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">${content}</g>`;
+
+export const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));

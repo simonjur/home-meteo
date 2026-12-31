@@ -31,11 +31,21 @@ const MAX_BODY_BYTES = 10 * 1024;
 const DEMO_WEATHER: Weather = {
   temperature: 23, humidity: 68, pressure: 1010.8, min: 14.2, max: 24.6, now: 'rain', next: 'partly',
   history: [1007, 1007, 1006, 1008, 1009, 1008, 1009, 1008, 1010.8],
+  temperatureHistory: [16, 15.5, 15, 14.6, 14.2, 14.5, 15.8, 17.5, 19, 20.6, 22, 23.4, 24.3, 24.6, 24.2, 23],
+  humidityHistory: [80, 82, 84, 86, 88, 86, 80, 74, 68, 62, 58, 55, 54, 56, 61, 68],
+  days: [
+    { condition: 'rain', min: 14, max: 23, rain: 4.2, rainChance: 80 },
+    { condition: 'partly', min: 12, max: 22, rain: 0.3, rainChance: 25 },
+    { condition: 'sun', min: 11, max: 25, rain: 0, rainChance: 5 },
+    { condition: 'storm', min: 15, max: 27, rain: 12.5, rainChance: 90 },
+    { condition: 'cloud', min: 13, max: 19, rain: 0.8, rainChance: 40 },
+  ].map((day, index) => ({ ...day, start: new Date().setHours(0, 0, 0, 0) + index * 86400000 }) as Weather['days'][number]),
 };
 
 const getWeather = DEMO ? () => DEMO_WEATHER : startWeather({
   city: env.CITY || 'Litomyšl',
   country: env.COUNTRY || 'CZ',
+  timeZone,
   latitude: env.LATITUDE,
   longitude: env.LONGITUDE,
 });
@@ -93,6 +103,10 @@ function getState(): ScreenState {
       pressure,
       history,
     },
+    outdoorHistory: {
+      temperature: sensors.temperatureHistory ?? weather.temperatureHistory ?? [],
+      humidity: sensors.humidityHistory ?? weather.humidityHistory ?? [],
+    },
   };
 }
 
@@ -108,6 +122,11 @@ function parseReading(body: string): StoredReading {
     throw new Error('humidity must be a number from 0 to 100');
   }
   return { temperature, humidity, receivedAt: Date.now() };
+}
+
+function parseBoard(query: URLSearchParams): number | undefined {
+  const board = query.get('board');
+  return board && /^-?\d{1,6}$/.test(board) ? Number(board) : undefined;
 }
 
 function parseBattery(query: URLSearchParams): DisplayOptions['battery'] {
@@ -129,6 +148,7 @@ function parseOptions(query: URLSearchParams): DisplayOptions {
   return {
     style: query.get('style') === 'modern' ? 'modern' : 'garni',
     language,
+    board: parseBoard(query),
     battery: parseBattery(query),
     network: parseNetwork(query),
     rotation: rotate === '90' ? 90 : rotate === '270' ? 270 : 0,

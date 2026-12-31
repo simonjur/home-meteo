@@ -3,6 +3,8 @@ const REFRESH_MS = 60 * 1000;
 const MAX_AGE_MS = 10 * 60 * 1000;
 const HISTORY_STEP = 3 * 3600; // seconds
 const HISTORY_POINTS = 9; // 24 hours ago until now
+const CHART_STEP = 30 * 60; // seconds
+const CHART_POINTS = 49;
 
 export interface QueryResponse {
   data: { result: { value: [number, string] }[] };
@@ -26,7 +28,9 @@ export interface PrometheusOptions {
 type ValueName =
   'indoorTemperature' | 'indoorHumidity' | 'outdoorTemperature' | 'outdoorHumidity' | 'outdoorMin' | 'outdoorMax' | 'pressure';
 
-export type PrometheusValues = Record<ValueName, number | undefined> & { pressureHistory: History | undefined };
+type HistoryName = 'pressureHistory' | 'temperatureHistory' | 'humidityHistory';
+
+export type PrometheusValues = Record<ValueName, number | undefined> & Record<HistoryName, History | undefined>;
 
 export function parseValue(response: QueryResponse): number | undefined {
   const [first] = response.data.result;
@@ -35,12 +39,12 @@ export function parseValue(response: QueryResponse): number | undefined {
   return Number.isFinite(value) ? value : undefined;
 }
 
-export function parseHistory(response: RangeResponse, start: number): History {
-  const history: History = Array<null>(HISTORY_POINTS).fill(null);
+export function parseHistory(response: RangeResponse, start: number, step = HISTORY_STEP, points = HISTORY_POINTS): History {
+  const history: History = Array<null>(points).fill(null);
   for (const [time, text] of response.data.result[0]?.values ?? []) {
-    const index = Math.round((time - start) / HISTORY_STEP);
+    const index = Math.round((time - start) / step);
     const value = Number(text);
-    if (index >= 0 && index < HISTORY_POINTS && Number.isFinite(value)) history[index] = value;
+    if (index >= 0 && index < points && Number.isFinite(value)) history[index] = value;
   }
   return history;
 }
@@ -57,7 +61,7 @@ export function fillHistory(sensor: History, sensorNow: number, online: History,
 export function startPrometheus(options: PrometheusOptions): () => Partial<PrometheusValues> {
   const endpoint = `${options.url.replace(/\/+$/, '')}/api/v1`;
   const cache = new Map<ValueName, { value: number; fetchedAt: number }>();
-  let pressureHistory: History | undefined;
+  const histories: Partial<Record<HistoryName, History>> = {};
 
   const outdoor = options.outdoorTemperature;
   const queries: Record<ValueName, string | undefined> = {
@@ -91,22 +95,24 @@ export function startPrometheus(options: PrometheusOptions): () => Partial<Prome
     }
   }
 
-  async function updateHistory(query: string): Promise<void> {
+  async function updateHistory(name: HistoryName, query: string, step: number, points: number): Promise<void> {
     const end = Math.floor(Date.now() / 1000);
-    const start = end - (HISTORY_POINTS - 1) * HISTORY_STEP;
+    const start = end - (points - 1) * step;
     try {
-      pressureHistory = parseHistory(await getJson<RangeResponse>('query_range', {
-        query, start: String(start), end: String(end), step: String(HISTORY_STEP),
-      }), start);
+      histories[name] = parseHistory(await getJson<RangeResponse>('query_range', {
+        query, start: String(start), end: String(end), step: String(step),
+      }), start, step, points);
     } catch (error) {
-      logFailure('pressureHistory', error);
+      logFailure(name, error);
     }
   }
 
   async function refresh(): Promise<void> {
     await Promise.all([
       ...Object.entries(queries).map(([name, query]) => query && update(name as ValueName, query)),
-      options.pressure && updateHistory(options.pressure),
+      options.pressure && updateHistory('pressureHistory', options.pressure, HISTORY_STEP, HISTORY_POINTS),
+      outdoor && updateHistory('temperatureHistory', outdoor, CHART_STEP, CHART_POINTS),
+      options.outdoorHumidity && updateHistory('humidityHistory', options.outdoorHumidity, CHART_STEP, CHART_POINTS),
     ]);
     setTimeout(refresh, REFRESH_MS).unref();
   }
@@ -118,7 +124,9 @@ export function startPrometheus(options: PrometheusOptions): () => Partial<Prome
       const entry = cache.get(name);
       if (entry && Date.now() - entry.fetchedAt < MAX_AGE_MS) values[name] = entry.value;
     }
-    if (values.pressure !== undefined) values.pressureHistory = pressureHistory;
+    if (values.pressure !== undefined) values.pressureHistory = histories.pressureHistory;
+    if (values.outdoorTemperature !== undefined) values.temperatureHistory = histories.temperatureHistory;
+    if (values.outdoorHumidity !== undefined) values.humidityHistory = histories.humidityHistory;
     return values;
   };
 }

@@ -1,6 +1,15 @@
 // Outdoor weather from Open-Meteo (free, no API key).
 export type Condition = 'sun' | 'moon' | 'partly' | 'cloud' | 'fog' | 'rain' | 'snow' | 'storm';
 
+export interface Day {
+  start: number; // local midnight in milliseconds
+  condition: Condition | null;
+  min: number | null;
+  max: number | null;
+  rain: number | null; // mm
+  rainChance: number | null; // percent
+}
+
 export interface Weather {
   temperature: number;
   humidity: number;
@@ -10,6 +19,9 @@ export interface Weather {
   max: number;
   now: Condition | null;
   next: Condition | null;
+  temperatureHistory: (number | null)[]; // hourly, last 24 hours
+  humidityHistory: (number | null)[];
+  days: Day[];
 }
 
 export interface Forecast {
@@ -24,8 +36,17 @@ export interface Forecast {
   hourly: {
     time: number[];
     temperature_2m: (number | null)[];
+    relative_humidity_2m: (number | null)[];
     surface_pressure: (number | null)[];
     weather_code: (number | null)[];
+  };
+  daily: {
+    time: number[];
+    weather_code: (number | null)[];
+    temperature_2m_min: (number | null)[];
+    temperature_2m_max: (number | null)[];
+    precipitation_sum: (number | null)[];
+    precipitation_probability_max: (number | null)[];
   };
 }
 
@@ -37,6 +58,7 @@ interface Coordinates {
 interface WeatherOptions {
   city: string;
   country: string;
+  timeZone: string;
   latitude?: string | undefined;
   longitude?: string | undefined;
 }
@@ -58,7 +80,7 @@ function conditionFromCode(code: number | null, isDay: boolean): Condition | nul
 }
 
 export function parseForecast(data: Forecast): Weather {
-  const { current, hourly } = data;
+  const { current, hourly, daily } = data;
   const indexAt = (time: number) => hourly.time.indexOf(Math.floor(time / HOUR) * HOUR);
   const at = (series: (number | null)[], time: number) => series[indexAt(time)] ?? null;
 
@@ -77,6 +99,8 @@ export function parseForecast(data: Forecast): Weather {
     .concat(current.temperature_2m)
     .filter((value) => value !== null);
 
+  const lastHours = (series: (number | null)[]) => series.slice(Math.max(0, nowIndex - 24), nowIndex + 1);
+
   const later = current.time + 12 * HOUR;
   return {
     temperature: current.temperature_2m,
@@ -88,6 +112,16 @@ export function parseForecast(data: Forecast): Weather {
     now: conditionFromCode(current.weather_code, current.is_day === 1),
     // The forecast icon always uses the daytime variant, like the original station.
     next: conditionFromCode(at(hourly.weather_code, later), true),
+    temperatureHistory: lastHours(hourly.temperature_2m),
+    humidityHistory: lastHours(hourly.relative_humidity_2m),
+    days: daily.time.map((time, index) => ({
+      start: time * 1000,
+      condition: conditionFromCode(daily.weather_code[index] ?? null, true),
+      min: daily.temperature_2m_min[index] ?? null,
+      max: daily.temperature_2m_max[index] ?? null,
+      rain: daily.precipitation_sum[index] ?? null,
+      rainChance: daily.precipitation_probability_max[index] ?? null,
+    })),
   };
 }
 
@@ -109,7 +143,7 @@ async function findCity(city: string, country: string): Promise<Coordinates> {
 }
 
 // Coordinates win over the city name when both are given.
-export function startWeather({ city, country, latitude, longitude }: WeatherOptions): () => Weather | null {
+export function startWeather({ city, country, timeZone, latitude, longitude }: WeatherOptions): () => Weather | null {
   let location: Coordinates | null = latitude && longitude ? { latitude, longitude } : null;
   let latest: Weather | null = null;
   let fetchedAt = 0;
@@ -122,9 +156,11 @@ export function startWeather({ city, country, latitude, longitude }: WeatherOpti
         latitude: String(location.latitude),
         longitude: String(location.longitude),
         current: 'temperature_2m,relative_humidity_2m,surface_pressure,weather_code,is_day',
-        hourly: 'temperature_2m,surface_pressure,weather_code',
+        hourly: 'temperature_2m,relative_humidity_2m,surface_pressure,weather_code',
+        daily: 'weather_code,temperature_2m_min,temperature_2m_max,precipitation_sum,precipitation_probability_max',
+        timezone: timeZone, // for the start of the days; times are still in UTC
         past_days: '1',
-        forecast_days: '2',
+        forecast_days: '6',
         timeformat: 'unixtime',
       }));
       fetchedAt = Date.now();

@@ -6,3 +6,10 @@ INTERVAL=60
 
 # Every n-th update flashes the whole screen to clear ghosting.
 FULL_REFRESH_EVERY=15
+
+# 1: taps switch between the boards and the Kindle interface gets no touches.
+# 0: only the weather board, touches go to the Kindle interface.
+TOUCH=1
+
+# Seconds without a touch after which the weather board returns.
+RETURN_AFTER=300

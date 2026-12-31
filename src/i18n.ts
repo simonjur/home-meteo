@@ -1,3 +1,5 @@
+import type { ClockParts } from './style.ts';
+
 // Texts shown on the display. They are in capitals; each style adjusts the case.
 export interface Texts {
   locale: string; // for the name of the weekday
@@ -11,6 +13,8 @@ export interface Texts {
   now: string;
   pressure: string;
   history: string;
+  forecast: string;
+  today: string;
   sources: Record<Source, string>;
 }
 
@@ -28,6 +32,8 @@ const en: Texts = {
   now: 'NOW',
   pressure: 'PRESSURE',
   history: 'HISTORY',
+  forecast: 'FORECAST',
+  today: 'TODAY',
   sources: { sensor: 'SENSOR', online: 'ONLINE', demo: 'DEMO', none: 'NO DATA' },
 };
 
@@ -43,6 +49,8 @@ const cs: Texts = {
   now: 'NYNÍ',
   pressure: 'TLAK',
   history: 'HISTORIE',
+  forecast: 'PŘEDPOVĚĎ',
+  today: 'DNES',
   sources: { sensor: 'ČIDLO', online: 'ONLINE', demo: 'DEMO', none: 'BEZ DAT' },
 };
 
@@ -53,4 +61,20 @@ export type Language = keyof typeof TEXTS;
 // the beginning counts. Anything else means English.
 export function parseLanguage(value: string | undefined): Language {
   return /^(cs|cz)/i.test((value ?? '').trim()) ? 'cs' : 'en';
+}
+
+export function clockParts(now: Date, timeZone: string, { locale }: Texts): ClockParts {
+  const parts: Partial<Record<Intl.DateTimeFormatPartTypes, string>> = {};
+  new Intl.DateTimeFormat('en-GB', {
+    timeZone, hourCycle: 'h23', day: '2-digit', month: '2-digit',
+    year: 'numeric', hour: '2-digit', minute: '2-digit',
+  }).formatToParts(now).forEach(({ type, value }) => { parts[type] = value; });
+  const weekday = (length: 'long' | 'short') =>
+    new Intl.DateTimeFormat(locale, { timeZone, weekday: length }).format(now);
+  return {
+    time: `${parts.hour}:${parts.minute}`,
+    weekday: weekday('long'),
+    weekdayShort: weekday('short'),
+    date: `${parts.day}.${parts.month}.${parts.year}`,
+  };
 }

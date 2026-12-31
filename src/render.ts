@@ -1,10 +1,12 @@
-import { TEXTS } from './i18n.ts';
+import { forecastBoard, outdoorBoard } from './boards.ts';
+import { clockParts, TEXTS } from './i18n.ts';
 import type { Language, Source, Texts } from './i18n.ts';
+import { weatherBox } from './icons.ts';
 import { STYLES } from './style.ts';
-import type { ClockParts, Reading, Style, StyleName } from './style.ts';
-import { box, deviceStatus, format, isNumber, text } from './svg.ts';
-import type { Battery, Maybe, Network } from './svg.ts';
-import type { Condition, Weather } from './weather.ts';
+import type { Reading, Style, StyleName } from './style.ts';
+import { clamp, deviceStatus, format, isNumber, text, translate } from './svg.ts';
+import type { Battery, Network } from './svg.ts';
+import type { Weather } from './weather.ts';
 
 // Draws the whole display as one SVG, so it scales to any Kindle screen without
 // relying on modern CSS. Everything is pure black on white for e-ink.
@@ -15,6 +17,7 @@ export interface ScreenState {
   outdoor: Partial<Reading>;
   outdoorSource: Source;
   weather: Partial<Weather>;
+  outdoorHistory?: { temperature: (number | null)[]; humidity: (number | null)[] } | undefined; // last 24 hours
 }
 
 export interface Viewport {
@@ -34,65 +37,8 @@ export type Rotation = 0 | 90 | 270;
 const PORTRAIT = { width: 600, fixedHeight: 546, minHeight: 610, maxHeight: 900 };
 const LANDSCAPE = { width: 900, fixedHeight: 340, minHeight: 390, maxHeight: 850 };
 const HEADER_HEIGHT = 24; // line with the status of the device, if it is reported
+const DOTS_HEIGHT = 16; // line that shows which board is active
 const NO_HISTORY = Array<null>(9).fill(null);
-
-/* ---------- weather icons (130 x 130 units) ---------- */
-
-const CLOUD = 'M35 88 a20 20 0 0 1 -1 -40 a27 27 0 0 1 51 -7 a24 24 0 0 1 12 47 z';
-
-const cloud = (dy = 0) =>
-  `<path transform="translate(0 ${dy})" d="${CLOUD}" fill="#fff" stroke="#000" stroke-width="5" stroke-linejoin="round"/>`;
-
-function sun(cx: number, cy: number, radius: number): string {
-  let rays = '';
-  for (let i = 0; i < 12; i += 1) {
-    const angle = (i * Math.PI) / 6;
-    const point = (distance: number) =>
-      [cx + Math.cos(angle) * distance, cy + Math.sin(angle) * distance].map((n) => n.toFixed(1));
-    const [x1, y1] = point(radius + 8);
-    const [x2, y2] = point(radius + 20);
-    rays += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
-  }
-  return `<g fill="#fff" stroke="#000" stroke-width="5"><circle cx="${cx}" cy="${cy}" r="${radius}"/>${rays}</g>`;
-}
-
-const strokes = (d: string) =>
-  `<path d="${d}" fill="none" stroke="#000" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
-
-const ICONS: Record<Condition, () => string> = {
-  sun: () => sun(65, 65, 26),
-  moon: () => '<path d="M78 24 a42 42 0 1 0 28 60 a36 36 0 0 1 -28 -60 z"/>',
-  partly: () => sun(78, 48, 22) + cloud(18),
-  cloud: () => cloud(4),
-  fog: () => cloud(-14) + strokes('M22 88 H108 M32 101 H98 M22 114 H108'),
-  rain: () => cloud(-12) + strokes('M36 88 l-5 11 M58 88 l-5 11 M80 88 l-5 11 M102 88 l-5 11 M47 106 l-5 11 M69 106 l-5 11 M91 106 l-5 11'),
-  snow: () => cloud(-12) + [[36, 92], [65, 92], [94, 92], [50, 110], [80, 110]]
-    .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5"/>`).join(''),
-  storm: () => cloud(-12) + '<polygon points="68,70 46,98 62,98 54,122 84,90 67,90 78,70" stroke="#fff" stroke-width="3"/>',
-};
-
-function weatherBox(condition: Maybe<Condition>, x: number, y: number): string {
-  const icon = condition ? ICONS[condition]() : text('--', 65, 78, 40, 'middle');
-  return `${box(x, y, 130, 130)}<g transform="translate(${x} ${y})">${icon}</g>`;
-}
-
-/* ---------- display sections ---------- */
-
-function clockParts(now: Date, timeZone: string, { locale }: Texts): ClockParts {
-  const parts: Partial<Record<Intl.DateTimeFormatPartTypes, string>> = {};
-  new Intl.DateTimeFormat('en-GB', {
-    timeZone, hourCycle: 'h23', day: '2-digit', month: '2-digit',
-    year: 'numeric', hour: '2-digit', minute: '2-digit',
-  }).formatToParts(now).forEach(({ type, value }) => { parts[type] = value; });
-  const weekday = (length: 'long' | 'short') =>
-    new Intl.DateTimeFormat(locale, { timeZone, weekday: length }).format(now);
-  return {
-    time: `${parts.hour}:${parts.minute}`,
-    weekday: weekday('long'),
-    weekdayShort: weekday('short'),
-    date: `${parts.day}.${parts.month}.${parts.year}`,
-  };
-}
 
 function pressureHistory(history: (number | null)[], pitch: number, left: number, columnPitch: number): string {
   const values = history.filter(isNumber);
@@ -113,11 +59,6 @@ function pressureHistory(history: (number | null)[], pitch: number, left: number
       : column;
   }).join('');
 }
-
-const translate = (x: number, y: number, content: string) =>
-  `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">${content}</g>`;
-
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 // Returns a function that places sections below each other, starting at x.
 function stack(x: number, gap: number) {
@@ -185,11 +126,25 @@ export interface DisplayOptions {
   style: StyleName;
   rotation: Rotation;
   language: Language;
+  board?: number | undefined; // 1 is the weather; the boards repeat after the last one
   battery?: Battery | undefined;
   network?: Network | undefined;
 }
 
 const DEFAULT_OPTIONS: DisplayOptions = { style: 'garni', rotation: 0, language: 'en' };
+
+const BOARD_COUNT = 3;
+
+function boardIndex(board = 1): number {
+  return (((board - 1) % BOARD_COUNT) + BOARD_COUNT) % BOARD_COUNT;
+}
+
+function boardDots(active: number, center: number, y: number): string {
+  return Array.from({ length: BOARD_COUNT }, (_, index) => {
+    const x = center + (index - (BOARD_COUNT - 1) / 2) * 20;
+    return `<circle cx="${x}" cy="${y}" r="5" fill="${index === active ? '#000' : '#fff'}" stroke="#000" stroke-width="2"/>`;
+  }).join('');
+}
 
 export function renderScreen(state: ScreenState, viewport = DEFAULT_VIEWPORT, options = DEFAULT_OPTIONS): string {
   const { rotation } = options;
@@ -199,17 +154,22 @@ export function renderScreen(state: ScreenState, viewport = DEFAULT_VIEWPORT, op
   const layout = across > down ? LANDSCAPE : PORTRAIT;
   const width = layout.width;
   const header = options.battery || options.network ? HEADER_HEIGHT : 0;
-  const height = Math.round(clamp((width * down) / across, layout.minHeight + header, layout.maxHeight));
-  const mainHeight = height - header;
-  let parts = layout === LANDSCAPE
-    ? landscapeParts(state, mainHeight, style, texts)
-    : portraitParts(state, mainHeight, style, texts);
+  const height = Math.round(clamp((width * down) / across, layout.minHeight + header + (options.board === undefined ? 0 : DOTS_HEIGHT), layout.maxHeight));
+  const footer = options.board === undefined ? 0 : DOTS_HEIGHT;
+  const mainHeight = height - header - footer;
+  const board = boardIndex(options.board);
+  const weatherBoard = layout === LANDSCAPE ? landscapeParts : portraitParts;
+  let parts = board === 0
+    ? weatherBoard(state, mainHeight, style, texts)
+    : [outdoorBoard, forecastBoard][board - 1]!(state, width, mainHeight, style, texts);
   if (header) {
     parts = [
       translate(0, 8, deviceStatus(options.battery, options.network, width)),
       ...parts.map((part) => translate(0, header, part)),
     ];
   }
+
+  if (footer) parts.push(boardDots(board, width / 2, height - 9));
 
   let content = parts.map((part) => `<g class="part">${part}</g>`).join('');
   if (rotation === 90) content = `<g transform="translate(${height} 0) rotate(90)">${content}</g>`;
@@ -230,25 +190,43 @@ function show(html) {
   var oldSvg = screenElement.querySelector('svg');
   var newSvg = next.querySelector('svg');
   if (!newSvg) return;
-  if (oldSvg.getAttribute('viewBox') !== newSvg.getAttribute('viewBox')) {
+  var oldParts = oldSvg.querySelectorAll('.part');
+  var newParts = newSvg.querySelectorAll('.part');
+  if (oldSvg.getAttribute('viewBox') !== newSvg.getAttribute('viewBox') || oldParts.length !== newParts.length) {
     screenElement.innerHTML = html;
     return;
   }
-  var oldParts = oldSvg.querySelectorAll('.part');
-  var newParts = newSvg.querySelectorAll('.part');
   for (var i = 0; i < newParts.length; i += 1) {
     if (oldParts[i].innerHTML !== newParts[i].innerHTML) oldParts[i].innerHTML = newParts[i].innerHTML;
   }
 }
+var lastRequest;
 function update() {
   var request = new XMLHttpRequest();
+  lastRequest = request;
   request.onload = function () {
-    if (request.status === 200) show(request.responseText);
+    // A slow answer for the previous board must not replace the current one.
+    if (request === lastRequest && request.status === 200) show(request.responseText);
   };
   request.open('GET', 'screen?' + screenElement.getAttribute('data-options') + '&w=' + window.innerWidth + '&h=' + window.innerHeight + '&t=' + Date.now());
   request.timeout = 20000;
   request.send();
 }
+// A click on the right half of the display shows the next board, on the left half the previous one.
+document.body.onclick = function (event) {
+  var options = screenElement.getAttribute('data-options');
+  var rotation = /rotate=(\\d+)/.exec(options)[1];
+  var isNext = rotation === '90' ? event.clientY > window.innerHeight / 2
+    : rotation === '270' ? event.clientY < window.innerHeight / 2
+    : event.clientX > window.innerWidth / 2;
+  options = options.replace(/board=(-?\\d+)/, function (match, board) {
+    return 'board=' + (Number(board) + (isNext ? 1 : -1));
+  });
+  screenElement.setAttribute('data-options', options);
+  // Keep the board after a reload.
+  if (window.history && history.replaceState) history.replaceState(null, '', '?' + options);
+  update();
+};
 // Once an hour flash the screen black to clear e-ink ghosting.
 function clearGhosting() {
   document.body.className = 'flash';
@@ -270,8 +248,9 @@ update();
 schedule();`;
 
 // The options as a query string, which the page repeats in every update request.
-function toQuery({ style, rotation, battery, network }: DisplayOptions): string {
+function toQuery({ style, rotation, board, battery, network }: DisplayOptions): string {
   const query = new URLSearchParams({ style, rotate: String(rotation) });
+  if (board !== undefined) query.set('board', String(board));
   if (battery) {
     query.set('battery', String(battery.level));
     query.set('charging', battery.charging ? '1' : '0');
@@ -281,7 +260,8 @@ function toQuery({ style, rotation, battery, network }: DisplayOptions): string 
   return query.toString();
 }
 
-export function renderPage(state: ScreenState, options = DEFAULT_OPTIONS): string {
+export function renderPage(state: ScreenState, displayOptions = DEFAULT_OPTIONS): string {
+  const options = { ...displayOptions, board: displayOptions.board ?? 1 };
   return `<!DOCTYPE html>
 <html lang="${options.language}">
 <head>

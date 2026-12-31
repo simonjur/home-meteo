@@ -55,5 +55,8 @@ export const modern: Style = {
       + value(temperature(reading, texts.decimalSeparator), '°C', 586, baseline, size, 'end');
   },
 
+  number: (content, unit, right, top, height) =>
+    value(content, unit, right, top + height, height / CAP_HEIGHT, 'end'),
+
   pressure: (texts, content, right, y) => value(content.replace('.', texts.decimalSeparator), 'hPa', right + 64, y + 52, 62, 'end'),
 };

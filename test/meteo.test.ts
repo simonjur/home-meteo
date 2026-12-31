@@ -25,6 +25,11 @@ test('picks history, min/max and forecast around the current hour', () => {
       temperature_2m: hours,
       surface_pressure: hours.map((h) => 1000 + h),
       weather_code: hours.map((h) => (h === 42 ? 61 : 3)),
+      relative_humidity_2m: hours,
+    },
+    daily: {
+      time: [start, start + 86400], weather_code: [0, 71], temperature_2m_min: [-3, -5], temperature_2m_max: [4, 1],
+      precipitation_sum: [0, 2.4], precipitation_probability_max: [0, null],
     },
   });
   expect(result.history).toEqual([1006, 1009, 1012, 1015, 1018, 1021, 1024, 1027, 1030.5]);
@@ -32,6 +37,8 @@ test('picks history, min/max and forecast around the current hour', () => {
   expect(result.max).toBe(30.5);
   expect(result.now).toBe('moon');
   expect(result.next).toBe('rain');
+  expect(result.temperatureHistory).toEqual(hours.slice(6, 31));
+  expect(result.days[1]).toEqual({ start: (start + 86400) * 1000, condition: 'snow', min: -5, max: 1, rain: 2.4, rainChance: null });
 });
 
 test('reads a Prometheus value and ignores empty or NaN results', () => {
@@ -135,6 +142,30 @@ test('page keeps the device status in its update requests', () => {
   const state = { now: new Date(), timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'none' as const };
   const options = { style: 'modern', rotation: 90, language: 'en' } as const;
   expect(renderPage(state, { ...options, battery: { level: 10, charging: false }, network: { ip: '192.168.1.20', wifi: 80 } }))
-    .toContain('data-options="style=modern&amp;rotate=90&amp;battery=10&amp;charging=0&amp;ip=192.168.1.20&amp;wifi=80"');
-  expect(renderPage(state, options)).toContain('data-options="style=modern&amp;rotate=90"');
+    .toContain('data-options="style=modern&amp;rotate=90&amp;board=1&amp;battery=10&amp;charging=0&amp;ip=192.168.1.20&amp;wifi=80"');
+  expect(renderPage(state, options)).toContain('data-options="style=modern&amp;rotate=90&amp;board=1"');
+});
+
+test.each(['garni', 'modern'] as const)('%s style draws all boards with and without data', (style) => {
+  const now = new Date('2026-12-30T12:34:00Z');
+  const empty = { now, timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'none' as const };
+  const full = {
+    ...empty,
+    weather: { min: -3, max: 4, days: [{ start: Date.parse('2026-12-30'), condition: 'snow' as const, min: -5, max: 1, rain: 2.4, rainChance: null }] },
+    outdoorHistory: { temperature: [1, null, 2, 3], humidity: [80, 80] },
+  };
+  const render = (state: Parameters<typeof renderScreen>[0], board?: number, viewport?: { width: number; height: number }) =>
+    renderScreen(state, viewport, { style, rotation: 0, language: 'en', board });
+  for (const state of [empty, full]) {
+    for (const board of [1, 2, 3]) {
+      for (const viewport of [undefined, { width: 1448, height: 1072 }]) {
+        expect(render(state, board, viewport)).not.toMatch(/NaN|undefined|Infinity/);
+      }
+    }
+  }
+  expect(render(full, 3)).toContain('2.4 mm');
+  // Boards repeat in both directions, so the device does not need to know their number.
+  expect(render(full, 4)).toBe(render(full, 1));
+  expect(render(full, 0)).toBe(render(full, 3));
+  expect(render(full, -1)).toBe(render(full, 2));
 });

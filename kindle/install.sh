@@ -70,7 +70,7 @@ for job in /etc/upstart/meteo.conf /etc/init/meteo.conf; do
     echo "Removed \$job"
   fi
 done
-rm -f "\$1/meteo.sh" "\$1/meteo.conf"
+rm -f "\$1/meteo.sh" "\$1/meteo.conf" "\$1/touch"
 rmdir "\$1" 2>/dev/null || true
 EOF
   echo "Done. Restart the Kindle to get the normal screen back."
@@ -111,7 +111,7 @@ remote "$REMOTE_DIR" <<'EOF'
 [ ! -f "$1/meteo.sh" ] || [ ! -f "$1/meteo.conf" ] || sh "$1/meteo.sh" stop
 mkdir -p "$1"
 EOF
-for file in meteo.sh meteo.conf; do
+for file in meteo.sh meteo.conf touch; do
   "${SSH[@]}" "$KINDLE" "cat > $REMOTE_DIR/$file" <"$DIR/$file"
   echo "$file"
 done

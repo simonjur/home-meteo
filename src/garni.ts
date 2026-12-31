@@ -69,5 +69,10 @@ export const garni: Style = {
       + text('°C', 554, 48, 26);
   },
 
+  // The LCD has no comma.
+  number: (value, unit, right, top, height) =>
+    digits(value.replace(',', '.'), right - height * 0.28, top, height, 'right')
+    + text(unit, right, top + height * 0.4, height * 0.6, 'end'),
+
   pressure: (_texts, value, right, y) => digits(value, right, y, 56, 'right') + text('hPa', right + 10, y + 56, 22),
 };
