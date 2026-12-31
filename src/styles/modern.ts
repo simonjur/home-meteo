@@ -1,5 +1,5 @@
-import type { Reading, Style } from './style.ts';
-import { box, format, pill, text } from './svg.ts';
+import type { Reading, Style } from './index.ts';
+import { box, format, pill, text } from '../svg.ts';
 
 // Clean look with heavy Inter digits and small raised units.
 

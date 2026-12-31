@@ -1,11 +1,11 @@
 import { CZECHIA } from './czechia.ts';
-import { clockParts } from './i18n.ts';
-import type { Texts } from './i18n.ts';
+import { clockParts } from './i18n/index.ts';
+import type { Texts } from './i18n/index.ts';
 import { weatherIcon } from './icons.ts';
 import { toImagePoint } from './radar.ts';
 import type { RadarImage } from './radar.ts';
 import type { ScreenState } from './render.ts';
-import type { Style } from './style.ts';
+import type { Style } from './styles/index.ts';
 import { box, clamp, format, isNumber, text, translate } from './svg.ts';
 
 // The boards besides the main weather board. They work in both orientations.

@@ -1,10 +1,10 @@
 import { forecastBoard, outdoorBoard, radarBoard } from './boards.ts';
-import { clockParts, TEXTS } from './i18n.ts';
-import type { Language, Source, Texts } from './i18n.ts';
+import { clockParts, TEXTS } from './i18n/index.ts';
+import type { Language, Source, Texts } from './i18n/index.ts';
 import { weatherBox } from './icons.ts';
 import type { Radar } from './radar.ts';
-import { STYLES } from './style.ts';
-import type { Reading, Style, StyleName } from './style.ts';
+import { STYLES } from './styles/index.ts';
+import type { Reading, Style, StyleName } from './styles/index.ts';
 import { clamp, deviceStatus, format, isNumber, text, translate } from './svg.ts';
 import type { Battery, Network } from './svg.ts';
 import type { Weather } from './weather.ts';

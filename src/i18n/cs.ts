@@ -1,0 +1,22 @@
+import { SOURCE_SITES } from './texts.ts';
+import type { Texts } from './texts.ts';
+
+export const cs: Texts = {
+  locale: 'cs-CZ',
+  decimalSeparator: ',',
+  time: 'ČAS',
+  in: 'UVNITŘ',
+  out: 'VENKU',
+  humidity: 'VLHKOST',
+  temperature: 'TEPLOTA',
+  temperatureShort: 'TEPLOTA',
+  now: 'NYNÍ',
+  pressure: 'TLAK',
+  history: 'HISTORIE',
+  forecast: 'PŘEDPOVĚĎ',
+  today: 'DNES',
+  radar: 'RADAR',
+  inAnHour: 'ZA HODINU',
+  rain: ['SLABÝ', 'STŘEDNÍ', 'SILNÝ', 'BOUŘKA'],
+  sources: { ...SOURCE_SITES, sensor: 'ČIDLO', demo: 'DEMO', none: 'BEZ DAT' },
+};

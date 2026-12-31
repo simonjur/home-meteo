@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import http from 'node:http';
-import { parseLanguage } from './i18n.ts';
+import { parseLanguage } from './i18n/index.ts';
 import { renderPng } from './png.ts';
 import { fillHistory, startPrometheus } from './prometheus.ts';
 import type { PrometheusValues } from './prometheus.ts';
@@ -8,7 +8,7 @@ import { startRadar, toRadarImage } from './radar.ts';
 import type { Radar } from './radar.ts';
 import { renderDevicePage, renderPage, renderScreen } from './render.ts';
 import type { DisplayOptions, ScreenState, Viewport } from './render.ts';
-import type { Reading } from './style.ts';
+import type { Reading } from './styles/index.ts';
 import { startWeather } from './weather.ts';
 import type { Weather } from './weather.ts';
 

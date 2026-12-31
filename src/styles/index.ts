@@ -1,4 +1,4 @@
-import type { Texts } from './i18n.ts';
+import type { Texts } from '../i18n/index.ts';
 import { garni } from './garni.ts';
 import { modern } from './modern.ts';
 

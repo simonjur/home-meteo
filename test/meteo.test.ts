@@ -1,6 +1,6 @@
 import { deflateSync } from 'node:zlib';
 import { expect, test } from 'vitest';
-import { parseLanguage } from '../src/i18n.ts';
+import { parseLanguage } from '../src/i18n/index.ts';
 import { renderPng } from '../src/png.ts';
 import { fillHistory, parseHistory, parseValue } from '../src/prometheus.ts';
 import { renderPage, renderScreen } from '../src/render.ts';
