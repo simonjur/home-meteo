@@ -167,6 +167,15 @@ npm run typecheck
 npm test
 ```
 
+### Fonts
+
+`src/fonts/` contains the [Inter](https://rsms.me/inter/) font in two weights, bold (700) and extra bold (800), and each weight in two formats:
+
+- `.woff2` for the web page. The Kindle browser does not have Inter, so the page downloads it from this server. That also works without internet access.
+- `.ttf` for `/screen.png`. The server draws the PNG with [resvg](https://github.com/thx/resvg-js), which cannot read WOFF2. The Docker image has no fonts of its own, so without these files the PNG would have no text.
+
+The files are reduced to Latin letters, including the Czech ones, to stay small. A language with other letters needs new files. Inter has its own license, the SIL Open Font License in `src/fonts/LICENSE`.
+
 ## Sensors
 
 Indoor values come only from your own sensors. Outdoor sensors are optional and replace the online temperature, humidity and pressure. Hours missing in the sensor's pressure history are filled from Open-Meteo, shifted to match the sensor. Weather icons always come from Open-Meteo.
