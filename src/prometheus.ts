@@ -52,7 +52,7 @@ export function fillHistory(sensor: History, sensorNow: number, online: History,
 }
 
 export function startPrometheus(options: PrometheusOptions): () => Partial<PrometheusValues> {
-  const endpoint = `${options.url.replace(/\/+$/, '')}/api/v1`;
+  const endpoint = `${options.url.replace(/(?<!\/)\/+$/, '')}/api/v1`;
   const cache = new Map<ValueName, { value: number; fetchedAt: number }>();
   const histories: Partial<Record<HistoryName, History>> = {};
 

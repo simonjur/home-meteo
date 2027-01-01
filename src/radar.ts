@@ -89,7 +89,7 @@ export function decodePng(file: Buffer): Uint8Array {
 export function readTar(archive: Buffer, nameEnd: string): Buffer | undefined {
   for (let offset = 0; offset + 512 <= archive.length;) {
     const field = (start: number, length: number) =>
-      archive.toString('latin1', offset + start, offset + start + length).replace(/\0.*$/s, '').trim();
+      archive.toString('latin1', offset + start, offset + start + length).split('\0', 1)[0]!.trim();
     const size = parseInt(field(124, 12) || '0', 8);
     if (!(size >= 0)) throw new Error('broken TAR archive');
     if (field(0, 100).endsWith(nameEnd)) return archive.subarray(offset + 512, offset + 512 + size);
@@ -145,7 +145,7 @@ export function startRadar(): () => Radar | null {
     const newest = Math.floor(Date.now() / STEP_MS) * STEP_MS;
     try {
       for (let time = newest; time >= newest - MAX_STEPS_BACK * STEP_MS && time > (latest?.time ?? 0); time -= STEP_MS) {
-        const stamp = new Date(time).toISOString().replace(/^(\d+)-(\d+)-(\d+)T(\d+):(\d+).*$/, '$1$2$3.$4$5'); // UTC
+        const stamp = new Date(time).toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '.'); // like 20261230.1230, in UTC
         const png = await download(`maxz/png_masked/pacz2gmaps3.z_max3d.${stamp}.0.png`);
         if (png) {
           latest = { time, now: parseImage(png), inAnHour: await downloadForecast(stamp) };
