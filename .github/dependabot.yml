@@ -1,4 +1,4 @@
-# Keeps the actions in .github/workflows up to date.
+# Keeps the actions in .github/workflows and the npm packages up to date.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -9,3 +9,17 @@ updates:
     groups:
       actions:
         patterns: ['*']
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # Small updates come together. Each major version has its own pull request, because it
+    # may need changes of the code.
+    groups:
+      npm:
+        update-types: [minor, patch]
+    ignore:
+      # The types must match the Node.js version of the Docker image.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
