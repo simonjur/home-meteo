@@ -123,3 +123,34 @@ test('keeps the kinds of dust apart', async () => {
   await vi.advanceTimersByTimeAsync(0);
   expect(getSensors().air).toMatchObject({ pm1: { value: 1 }, pm25: { value: 2 }, pm10: { value: 3 } });
 });
+
+test('keeps only numbers within the period of a history', () => {
+  const values: [number, string][] = [[90, '1'], [100, '2'], [110, 'NaN'], [120, '4'], [130, '5']];
+  const result = parseHistory({ data: { result: [{ values }] } }, 100, 10, 3);
+  expect(result).toEqual([2, null, 4]);
+  expect(Object.keys(result)).toEqual(['0', '1', '2']); // nothing before the first or after the last point
+});
+
+test('asks for the charts of the last 24 hours in steps of 30 minutes, and for pressure in steps of 3 hours', async () => {
+  const urls = stubFetch(() => reply({ data: { result: [] } }));
+  startPrometheus({ url: 'http://prometheus', outdoorTemperature: 'out_t', outdoorHumidity: 'out_h', pressure: 'hpa' });
+  await vi.advanceTimersByTimeAsync(0);
+  const ranges = urls.filter((url) => url.pathname.endsWith('query_range')).map((url) => Object.fromEntries(url.searchParams));
+  const period = { start: String(NOW / 1000 - 24 * 3600), end: String(NOW / 1000) };
+  expect(ranges).toHaveLength(3);
+  expect(ranges).toEqual(expect.arrayContaining([
+    { query: 'out_t', step: '1800', ...period }, { query: 'out_h', step: '1800', ...period }, { query: 'hpa', step: '10800', ...period },
+  ]));
+});
+
+test('has the humidity history only while the current humidity is known', async () => {
+  let isDown = false;
+  stubFetch((url) => (url.pathname.endsWith('query_range') ? history(Number(url.searchParams.get('end')), '60')
+    : isDown ? failWith(500) : value('65')));
+  const getSensors = startPrometheus({ url: 'http://prometheus', outdoorHumidity: 'out_h' });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(getSensors()).toMatchObject({ outdoorHumidity: 65, humidityHistory: [...Array(48).fill(null), 60] });
+  isDown = true;
+  await vi.advanceTimersByTimeAsync(10 * MINUTE);
+  expect(getSensors().humidityHistory).toBeUndefined();
+});
