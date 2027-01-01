@@ -5,8 +5,8 @@ export default defineConfig({
     exclude: [...configDefaults.exclude, '.stryker-tmp/**'], // copies of the tests made by Stryker
     coverage: {
       include: ['src/**/*.ts'], // also files that no test loads
-      // The file is for the summary of the GitHub workflow.
-      reporter: ['text', 'html', ['text', { file: 'summary.txt' }]],
+      // The text file is for the summary of the GitHub workflow, lcov for SonarQube.
+      reporter: ['text', 'html', 'lcovonly', ['text', { file: 'summary.txt' }]],
     },
   },
 });
