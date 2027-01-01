@@ -15,7 +15,7 @@ const ACTUAL = join(import.meta.dirname, 'actual'); // images of failed tests, n
 const UPDATE = process.env.UPDATE_LAYOUT === '1';
 const MAX_DIFFERENT_PIXELS = 50; // of about 1.5 million
 
-const BOARDS = ['weather', 'outdoor', 'forecast', 'radar', 'radar-country'];
+const BOARDS = ['weather', 'outdoor', 'forecast', 'radar', 'radar-country', 'air'];
 const STATUS = 'battery=82&charging=1&ip=192.168.1.20&wifi=80';
 
 describe.each([

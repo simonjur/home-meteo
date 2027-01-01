@@ -22,8 +22,16 @@ export const weather: Weather = {
   ] as const).map((day, index) => ({ ...day, start: FIRST_DAY + index * 24 * 60 * 60 * 1000 })),
 };
 
+// Averages of 3 hours for 7 days, from a real week with smog at its beginning
+const dust = [
+  5.3, 8.7, 13.2, 14.1, 16.3, 26, 22.4, 15.7, 11.1, 2.1, 3.1, 7.6, 7, 4.5, 5.8, 15.4, 3.7, 1.6, 1.3, 0.9, 0.2, 1.2, 3.1, 3, 2.5, 2.1, 1.9, 2.6,
+  3.2, 3.6, 1.4, 1, 0.6, 0.1, null, null, 2.4, 3.5, 4.6, 8.4, 11.1, 11.6, 10.5, 9.6, 11.9, 13.7, 0.9, 0.6, 1, 1.1, 1.8, 3.6, 3.6, 5.2, 12.1, 17.5,
+];
+const dustTimes = (factor: number) => dust.map((value) => value === null ? null : value * factor);
+
 export const sensors: Partial<PrometheusValues> = {
   indoorTemperature: 19.8, indoorHumidity: 65, outdoorTemperature: 23, outdoorHumidity: 68,
+  air: { pm1: { value: 14, history: dustTimes(0.9) }, pm25: { value: 18, history: dustTimes(1) }, pm10: { value: 25, history: dustTimes(1.4) } },
 };
 
 // Two round showers that move to the east.

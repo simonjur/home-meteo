@@ -59,7 +59,7 @@ export function label(style: Style, content: string, x: number, y: number, size:
 }
 
 // Width of a value in multiples of its font size.
-function valueWidth(style: Style, content: string, unit: string): { digits: number; total: number } {
+export function valueWidth(style: Style, content: string, unit: string): { digits: number; total: number } {
   const digits = [...content].reduce((sum, char) =>
     sum + textWidth(char, char === ',' ? COMMA_SCALE : 1, style.family, style.valueWeight), 0);
   return { digits, total: digits + (unit ? UNIT_GAP + textWidth(unit, UNIT_SCALE, style.family, style.labelWeight) : 0) };

@@ -60,6 +60,7 @@ Then open `http://<server-ip>:3000/` on the Kindle. Without Docker: `npm start`,
 | `PORT` | Listening port, default `3000`. With Docker Compose, the port on the host |
 | `PROMETHEUS_URL` | Optional Prometheus server without login, for example `http://192.168.1.10:9090` |
 | `PROM_IN_TEMPERATURE`, `PROM_IN_HUMIDITY`, `PROM_OUT_TEMPERATURE`, `PROM_OUT_HUMIDITY`, `PROM_PRESSURE` | PromQL query for each value, in °C, % and hPa |
+| `PROM_AIR_PM1`, `PROM_AIR_PM2_5`, `PROM_AIR_PM10` | PromQL queries for fine dust in µg/m³. With at least one of them there is an air quality board |
 
 ## Kindle
 
@@ -75,13 +76,14 @@ Options can be combined, for example `?style=tiles&rotate=90`.
 
 ### Boards
 
-There are five boards; the dots at the bottom show the active one:
+There are up to six boards; the dots at the bottom show the active one:
 
 1. Weather
 2. Outdoor details: source of the values, and temperature, humidity and pressure with their charts of the last 24 hours, which name the highest and lowest value
-3. Forecast for 5 days
+3. Forecast for 5 days; the temperature with a moon is the lowest one, at night
 4. Rain radar of the area around Litomyšl, now and in one hour, with a ring at your location. Shown only if `COUNTRY` is `CZ`
-5. The same radar for the whole of Czechia
+5. The same radar for the whole of Czechia. Also only for `CZ`
+6. Air quality: PM1, PM2.5 and PM10 now, and bars of their averages for every 3 hours of the last 7 days, all with the same scale. The face next to PM2.5 smiles up to 15 µg/m³, is neutral up to 25 and cries above; its chart has lines at both limits. Shown only with the `PROM_AIR_...` queries
 
 The radar shows only rain that reaches the ground, and says so if there is no image from the last 20 minutes. Its data comes from the [Czech Hydrometeorological Institute](https://opendata.chmi.cz) (ČHMÚ) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); the border is from [Natural Earth](https://www.naturalearthdata.com).
 
@@ -102,7 +104,7 @@ The layout switches to two columns when the browser window is wider than it is t
 | --- | --- |
 | `style` | `tiles` (default), `poster` or `timetable` |
 | `rotate` | `90` or `270` for landscape content |
-| `board` | `1` to `5`, also draws the dots. Without it, the weather board without dots |
+| `board` | `1` to `6`, also draws the dots. Without it, the weather board without dots |
 | `w`, `h` | Image size in pixels, 100 to 4000 each |
 | `battery`, `charging` | Battery level in percent, and `1` while charging. The Kindle script adds them by itself |
 | `ip`, `wifi` | IP address and Wi-Fi signal in percent, shown in the bottom line; the signal is drawn as bars. Also added by the Kindle script |
@@ -124,6 +126,7 @@ Web page:
 - Forecast: <http://localhost:3000/?style=tiles&board=3>
 - Local radar: <http://localhost:3000/?style=tiles&board=4>
 - Radar of Czechia: <http://localhost:3000/?style=tiles&board=5>
+- Air quality: <http://localhost:3000/?style=tiles&board=6>
 - With device status: <http://localhost:3000/?style=tiles&battery=82&ip=192.168.1.20&wifi=100>
 - Browser size and version: <http://localhost:3000/device>
 

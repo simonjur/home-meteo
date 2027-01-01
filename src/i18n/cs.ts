@@ -15,6 +15,7 @@ export const cs: Texts = {
   localRadar: 'Radar: Okolí',
   countryRadar: 'Radar: Celé Česko',
   inAnHour: 'Za hodinu',
+  airQuality: 'Kvalita ovzduší',
   rainLevels: ['Slabý', 'Střední', 'Silný', 'Bouřka'],
   day: 'Den',
   night: 'Noc',

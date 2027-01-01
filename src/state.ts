@@ -47,6 +47,7 @@ export function buildState({ now, timeZone, weather: online, sensors, radar, ind
       history,
     },
     radar,
+    air: sensors.air,
     outdoorHistory: {
       temperature: sensors.temperatureHistory ?? weather.temperatureHistory ?? [],
       humidity: sensors.humidityHistory ?? weather.humidityHistory ?? [],

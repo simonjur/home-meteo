@@ -1,5 +1,6 @@
 import type { Language, Source } from '../i18n/types.ts';
 import type { StyleName } from '../styles.ts';
+import type { PrometheusValues } from './prometheus.ts';
 import type { Radar } from './radar.ts';
 import type { Weather } from './weather.ts';
 
@@ -28,6 +29,7 @@ export interface ScreenState {
   outdoorSource: Source;
   weather: Partial<Weather>;
   radar?: Radar | null | undefined; // null: no current data, undefined: no radar board
+  air?: PrometheusValues['air']; // undefined: no air quality board
   outdoorHistory?: { temperature: (number | null)[]; humidity: (number | null)[] } | undefined; // last 24 hours
 }
 

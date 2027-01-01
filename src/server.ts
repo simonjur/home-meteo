@@ -3,6 +3,7 @@ import { parseLanguage } from './i18n/index.ts';
 import { startPrometheus } from './prometheus.ts';
 import { startRadar } from './radar.ts';
 import { startWeather } from './weather.ts';
+import { openMeteo } from './weather/open-Meteo.ts';
 
 // Reads the configuration and starts everything.
 
@@ -22,6 +23,7 @@ const server = createApp({
   language: parseLanguage(env.LANGUAGE),
   timeZone,
   getWeather: startWeather({
+    provider: openMeteo,
     city: env.CITY || 'Litomyšl',
     country,
     timeZone,
@@ -35,6 +37,7 @@ const server = createApp({
     outdoorTemperature: env.PROM_OUT_TEMPERATURE,
     outdoorHumidity: env.PROM_OUT_HUMIDITY,
     pressure: env.PROM_PRESSURE,
+    dust: { pm1: env.PROM_AIR_PM1, pm25: env.PROM_AIR_PM2_5, pm10: env.PROM_AIR_PM10 },
   }),
   // The radar covers only Czechia.
   getRadar: country.toUpperCase() === 'CZ' ? startRadar() : () => undefined,

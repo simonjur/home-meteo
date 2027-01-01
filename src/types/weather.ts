@@ -28,3 +28,11 @@ export interface Coordinates {
   latitude: number;
   longitude: number;
 }
+
+// A source of online weather. To add one, implement this in src/weather/ and pass it to
+// startWeather() in src/server.ts.
+export interface WeatherProvider {
+  // Gives the current weather, the last 24 hours and the forecast. Fails if there is no
+  // usable answer; the last weather then stays and the next try follows in a minute.
+  load(location: Coordinates, timeZone: string): Promise<Weather>;
+}

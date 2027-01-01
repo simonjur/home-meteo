@@ -15,6 +15,7 @@ export const en: Texts = {
   localRadar: 'Radar: Local',
   countryRadar: 'Radar: Czechia',
   inAnHour: 'In 1 hour',
+  airQuality: 'Air quality',
   rainLevels: ['Light', 'Moderate', 'Heavy', 'Storm'],
   day: 'Day',
   night: 'Night',

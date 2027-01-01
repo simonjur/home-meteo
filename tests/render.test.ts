@@ -119,7 +119,7 @@ test.each(STYLE_NAMES)('%s style draws all boards with and without data', (style
   expect(render(withPressure, 2)).toContain('>1005</text>');
   expect(render(withPressure, 2)).toContain('>1001</text>');
   expect(render(withPressure, 2)).toMatch(/<path d="M[\d.]+ [\d.]+h0\.1M/); // a value without neighbours is a dot
-  expect(render({ ...full, outdoorSource: 'prometheus' }, 2)).toContain('agdatasmart.com');
+  expect(render({ ...full, outdoorSource: 'prometheus' }, 2)).toContain('>prometheus<');
   expect(render({ ...full, outdoorSource: 'online' }, 2)).toContain('open-meteo.com');
   // Boards repeat in both directions, so the device does not need to know their number.
   expect(render(full, 4)).toBe(render(full, 1));

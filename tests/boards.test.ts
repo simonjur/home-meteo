@@ -18,6 +18,25 @@ test.each(['tiles', 'poster', 'timetable'] as const)('forecast of the %s style s
   expect([...svg.matchAll(/>(Today|Wed|Thu|Fri|Sat|Sun)</g)].map((match) => match[1])).toEqual(['Today', 'Thu', 'Fri', 'Sat', 'Sun']);
 });
 
+test.each(['tiles', 'poster', 'timetable'] as const)('forecast of the %s style marks each night with a moon', (style) => {
+  const moons = (svg: string) => svg.match(/M78 24/g)?.length ?? 0;
+  const days = ['2026-12-30', '2026-12-31', '2027-01-01'].map((date) => day(date));
+  expect(moons(render({ ...empty, weather: { days } }, 3, style))).toBe(3);
+  expect(moons(render(empty, 3, style))).toBe(0);
+});
+
+test.each(['tiles', 'poster', 'timetable'] as const)('the %s style shows all temperatures in °C', (style) => {
+  const state = {
+    ...empty, indoor: { temperature: 20, humidity: 50 }, outdoor: { temperature: 1, humidity: 50 },
+    outdoorHistory: { temperature: [1, 5], humidity: [] }, weather: { days: [day('2026-12-30'), day('2026-12-31')] },
+  };
+  const count = (board: number) => render(state, board, style).match(/°C/g)?.length;
+  expect(count(1)).toBe(2);
+  expect(count(2)).toBe(3); // with the highest and the lowest one of the chart
+  expect(count(3)).toBe(style === 'timetable' ? 2 : 4); // in the titles of the columns, or at each value
+  for (const board of [1, 2, 3]) expect(render(state, board, style)).not.toMatch(/°(?!C)/);
+});
+
 test('shows a negative value that rounds to zero without a minus', () => {
   expect(format(-0.04, 1)).toBe('0.0');
   expect(format(-0.06, 1, ',')).toBe('-0,1');

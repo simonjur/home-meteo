@@ -67,7 +67,7 @@ test('answers 500 when a board cannot be drawn', async () => {
 });
 
 test('shows posted readings for one hour', async () => {
-  expect(await outdoorBoard()).toContain('agdatasmart.com');
+  expect(await outdoorBoard()).toContain('>prometheus<');
   const response = await post('/api/readings/out', '{"temperature":-7,"humidity":91}');
   expect(response.status).toBe(200);
   expect(response.headers.get('content-type')).toBe('application/json; charset=utf-8');
@@ -79,7 +79,7 @@ test('shows posted readings for one hour', async () => {
   vi.setSystemTime(NOW + 60 * 60 * 1000 - 1);
   expect(await outdoorBoard()).toContain('>sensor<');
   vi.setSystemTime(NOW + 60 * 60 * 1000);
-  expect(await outdoorBoard()).toContain('agdatasmart.com');
+  expect(await outdoorBoard()).toContain('>prometheus<');
 });
 
 test('shows posted indoor readings as indoor values only', async () => {

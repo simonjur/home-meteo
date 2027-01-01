@@ -9,7 +9,7 @@ export function outdoorBoard(state: ScreenState, width: number, height: number, 
   const { outdoor, weather, outdoorHistory, outdoorSource } = state;
   const { header, area } = page(style, texts.out, titleClock(style, state, texts), width, height, texts.sources[outdoorSource]);
   const metrics: Metric[] = [
-    { name: texts.temperature, content: format(outdoor.temperature, 1, texts.decimalSeparator), unit: '°', decimals: 1, history: outdoorHistory?.temperature ?? [] },
+    { name: texts.temperature, content: format(outdoor.temperature, 1, texts.decimalSeparator), unit: '°C', decimals: 1, history: outdoorHistory?.temperature ?? [] },
     { name: texts.humidity, content: format(outdoor.humidity), unit: '%', decimals: 0, history: outdoorHistory?.humidity ?? [] },
     { name: `${texts.pressure} (hPa)`, content: format(weather.pressure), unit: '', decimals: 0, history: weather.history ?? [] },
   ];

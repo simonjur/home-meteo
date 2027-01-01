@@ -1,3 +1,4 @@
+import { airBoard } from './air.ts';
 import { forecastBoard } from './forecast.ts';
 import { outdoorBoard } from './outdoor.ts';
 import { countryRadarBoard, localRadarBoard } from './radar.ts';
@@ -12,5 +13,9 @@ type Board = (state: ScreenState, width: number, height: number, style: Style, t
 
 // The boards in the order in which taps show them.
 export function getBoards(state: ScreenState): Board[] {
-  return [weatherBoard, outdoorBoard, forecastBoard, ...(state.radar === undefined ? [] : [localRadarBoard, countryRadarBoard])];
+  return [
+    weatherBoard, outdoorBoard, forecastBoard,
+    ...(state.radar === undefined ? [] : [localRadarBoard, countryRadarBoard]),
+    ...(state.air ? [airBoard] : []),
+  ];
 }

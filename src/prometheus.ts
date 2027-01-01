@@ -1,4 +1,4 @@
-import type { History, HistoryName, PrometheusValues, ValueName } from './types/prometheus.ts';
+import type { DustName, History, HistoryName, PrometheusValues, ValueName } from './types/prometheus.ts';
 
 // Reads sensor values from Prometheus, one PromQL query per displayed value.
 const REFRESH_MS = 60 * 1000;
@@ -7,6 +7,8 @@ const HISTORY_STEP = 3 * 3600; // seconds
 const HISTORY_POINTS = 9; // 24 hours ago until now
 const CHART_STEP = 30 * 60; // seconds
 const CHART_POINTS = 49;
+export const DUST_STEP = 3 * 3600; // seconds
+export const DUST_POINTS = 56; // 7 days
 
 interface QueryResponse {
   data: { result: { value: [number, string] }[] };
@@ -23,6 +25,7 @@ interface PrometheusOptions {
   outdoorTemperature?: string | undefined;
   outdoorHumidity?: string | undefined;
   pressure?: string | undefined;
+  dust?: Record<DustName, string | undefined> | undefined;
 }
 
 export function parseValue(response: QueryResponse): number | undefined {
@@ -51,10 +54,13 @@ export function fillHistory(sensor: History, sensorNow: number, online: History,
   });
 }
 
+// The averages are for fixed parts of the day, the last of which is not over yet.
+export const dustEnd = (now: number) => Math.ceil(now / (DUST_STEP * 1000)) * DUST_STEP * 1000;
+
 export function startPrometheus(options: PrometheusOptions): () => Partial<PrometheusValues> {
   const endpoint = `${options.url.replace(/(?<!\/)\/+$/, '')}/api/v1`;
-  const cache = new Map<ValueName, { value: number; fetchedAt: number }>();
-  const histories: Partial<Record<HistoryName, History>> = {};
+  const cache = new Map<ValueName | DustName, { value: number; fetchedAt: number }>();
+  const histories: Partial<Record<HistoryName | DustName, History>> = {};
 
   const outdoor = options.outdoorTemperature;
   const queries: Record<ValueName, string | undefined> = {
@@ -66,6 +72,7 @@ export function startPrometheus(options: PrometheusOptions): () => Partial<Prome
     outdoorMax: outdoor && `max_over_time((${outdoor})[24h:5m])`,
     pressure: options.pressure,
   };
+  const dust = Object.entries(options.dust ?? {}).filter(([, query]) => query) as [DustName, string][];
 
   async function getJson<T>(path: string, params: Record<string, string>): Promise<T> {
     const response = await fetch(`${endpoint}/${path}?${new URLSearchParams(params)}`, {
@@ -78,7 +85,7 @@ export function startPrometheus(options: PrometheusOptions): () => Partial<Prome
   const logFailure = (name: string, error: unknown) =>
     console.error(`Prometheus ${name} failed:`, error instanceof Error ? error.message : error);
 
-  async function update(name: ValueName, query: string): Promise<void> {
+  async function update(name: ValueName | DustName, query: string): Promise<void> {
     try {
       const value = parseValue(await getJson<QueryResponse>('query', { query }));
       if (value === undefined) throw new Error('query returned no value');
@@ -88,8 +95,7 @@ export function startPrometheus(options: PrometheusOptions): () => Partial<Prome
     }
   }
 
-  async function updateHistory(name: HistoryName, query: string, step: number, points: number): Promise<void> {
-    const end = Math.floor(Date.now() / 1000);
+  async function updateHistory(name: HistoryName | DustName, query: string, step: number, points: number, end = Math.floor(Date.now() / 1000)): Promise<void> {
     const start = end - (points - 1) * step;
     try {
       histories[name] = parseHistory(await getJson<RangeResponse>('query_range', {
@@ -106,6 +112,10 @@ export function startPrometheus(options: PrometheusOptions): () => Partial<Prome
       options.pressure && updateHistory('pressureHistory', options.pressure, HISTORY_STEP, HISTORY_POINTS),
       outdoor && updateHistory('temperatureHistory', outdoor, CHART_STEP, CHART_POINTS),
       options.outdoorHumidity && updateHistory('humidityHistory', options.outdoorHumidity, CHART_STEP, CHART_POINTS),
+      ...dust.flatMap(([name, query]) => [
+        update(name, query),
+        updateHistory(name, `avg_over_time((${query})[${DUST_STEP}s:5m])`, DUST_STEP, DUST_POINTS, dustEnd(Date.now()) / 1000),
+      ]),
     ]);
     setTimeout(refresh, REFRESH_MS).unref();
   }
@@ -113,9 +123,20 @@ export function startPrometheus(options: PrometheusOptions): () => Partial<Prome
   void refresh(); // handles its own errors
   return () => {
     const values: Partial<PrometheusValues> = {};
-    for (const name of Object.keys(queries) as ValueName[]) {
+    const current = (name: ValueName | DustName) => {
       const entry = cache.get(name);
-      if (entry && Date.now() - entry.fetchedAt < MAX_AGE_MS) values[name] = entry.value;
+      return entry && Date.now() - entry.fetchedAt < MAX_AGE_MS ? entry.value : undefined;
+    };
+    for (const name of Object.keys(queries) as ValueName[]) {
+      const value = current(name);
+      if (value !== undefined) values[name] = value;
+    }
+    if (dust.length) {
+      const read = (name: DustName) => {
+        const value = current(name);
+        return { value, history: (value !== undefined && histories[name]) || [] };
+      };
+      values.air = { pm1: read('pm1'), pm25: read('pm25'), pm10: read('pm10') };
     }
     if (values.pressure !== undefined) values.pressureHistory = histories.pressureHistory;
     if (values.outdoorTemperature !== undefined) values.temperatureHistory = histories.temperatureHistory;

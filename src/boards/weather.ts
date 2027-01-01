@@ -28,7 +28,7 @@ function climate(style: Style, name: string, reading: Partial<Reading>, other: P
   const show = ({ temperature }: Partial<Reading>) => format(temperature, 1, texts.decimalSeparator);
   const temperature = show(reading);
   const humidity = format(reading.humidity);
-  const fit = (space: number, max: number) => Math.min(...[reading, other].map((item) => fitValue(style, show(item), '°', space, max)));
+  const fit = (space: number, max: number) => Math.min(...[reading, other].map((item) => fitValue(style, show(item), '°C', space, max)));
 
   if (style.hasTiles) {
     const bottom = y + height - 20;
@@ -36,7 +36,7 @@ function climate(style: Style, name: string, reading: Partial<Reading>, other: P
     const space = bottom - humidityHeight - top;
     const digits = fit(space * 0.64, width);
     return back + label(style, name, x, top, style.labelSize, { ink })
-      + value(style, temperature, '°', x - 3, top + (space + digits) / 2 - 3, digits, width, { ink })
+      + value(style, temperature, '°C', x - 3, top + (space + digits) / 2 - 3, digits, width, { ink })
       + label(style, texts.humidity, x, bottom, style.labelSize * 0.85, { ink, max: width * 0.5 })
       + value(style, humidity, '%', right, bottom, humidityHeight, width * 0.45, { ink, anchor: 'end' });
   }
@@ -45,7 +45,7 @@ function climate(style: Style, name: string, reading: Partial<Reading>, other: P
   const baseline = top + (space + digits) / 2 - 3; // a comma reaches below it
   return back + label(style, name, x, top, style.labelSize)
     + label(style, texts.humidity, right, top, style.labelSize, { anchor: 'end' })
-    + value(style, temperature, '°', x - 3, baseline, digits, width * 0.58)
+    + value(style, temperature, '°C', x - 3, baseline, digits, width * 0.58)
     + value(style, humidity, '%', right, baseline, digits * style.humidityScale, width * 0.38, { anchor: 'end' });
 }
 

@@ -20,6 +20,7 @@ export interface Texts {
   localRadar: string;
   countryRadar: string;
   inAnHour: string;
+  airQuality: string;
   rainLevels: [string, string, string, string]; // light to storm
   // Titles of the forecast columns
   day: string;
