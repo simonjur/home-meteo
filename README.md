@@ -1,5 +1,10 @@
 # Home kindle meteostation
 
+[![Quality gate](https://sonarcloud.io/api/project_badges/measure?project=simonjur_home-meteo&metric=alert_status)](https://sonarcloud.io/summary/overall?id=simonjur_home-meteo)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=simonjur_home-meteo&metric=coverage)](https://sonarcloud.io/summary/overall?id=simonjur_home-meteo)
+[![Bugs](https://sonarcloud.io/api/project_badges/measure?project=simonjur_home-meteo&metric=bugs)](https://sonarcloud.io/summary/overall?id=simonjur_home-meteo)
+[![Vulnerabilities](https://sonarcloud.io/api/project_badges/measure?project=simonjur_home-meteo&metric=vulnerabilities)](https://sonarcloud.io/summary/overall?id=simonjur_home-meteo)
+
 A small TypeScript server that shows a black and white weather station on a Kindle browser.
 
 > [!IMPORTANT]
