@@ -1,46 +1,41 @@
-import { box, text } from './svg.ts';
-import type { Maybe } from './types/display.ts';
 import type { Condition } from './types/weather.ts';
 
-// Weather icons, 130 x 130 units.
+// Weather icons of 130 x 130 units with thick outlines or as solid shapes.
+export interface IconColors {
+  ink: string;
+  paper: string; // color behind the icon
+  isSolid: boolean;
+}
 
 const CLOUD = 'M35 88 a20 20 0 0 1 -1 -40 a27 27 0 0 1 51 -7 a24 24 0 0 1 12 47 z';
+const LINE = 8;
+const ALL_RAYS = [0, 1, 2, 3, 4, 5, 6, 7];
 
-const cloud = (dy = 0) =>
-  `<path transform="translate(0 ${dy})" d="${CLOUD}" fill="#fff" stroke="#000" stroke-width="5" stroke-linejoin="round"/>`;
+export function weatherIcon(condition: Condition, { ink, paper, isSolid }: IconColors): string {
+  const fill = isSolid ? ink : paper;
+  // The wide line in the color of the paper separates the cloud from the sun behind it.
+  const cloud = (dy: number) => `<g transform="translate(0 ${dy})" stroke-linejoin="round">`
+    + `<path d="${CLOUD}" fill="${paper}" stroke="${paper}" stroke-width="${LINE + 9}"/>`
+    + `<path d="${CLOUD}" fill="${fill}" stroke="${ink}" stroke-width="${isSolid ? 2 : LINE}"/></g>`;
+  const strokes = (d: string) => `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${LINE}" stroke-linecap="round"/>`;
+  const sun = (cx: number, cy: number, radius: number, rays = ALL_RAYS) =>
+    `<circle cx="${cx}" cy="${cy}" r="${radius}" fill="${fill}" stroke="${ink}" stroke-width="${LINE}"/>`
+      + strokes(rays.map((ray) => {
+        const point = (distance: number) =>
+          `${(cx + Math.cos((ray * Math.PI) / 4) * distance).toFixed(1)} ${(cy + Math.sin((ray * Math.PI) / 4) * distance).toFixed(1)}`;
+        return `M${point(radius + 13)}L${point(radius + 23)}`;
+      }).join(''));
 
-function sun(cx: number, cy: number, radius: number): string {
-  let rays = '';
-  for (let i = 0; i < 12; i += 1) {
-    const angle = (i * Math.PI) / 6;
-    const point = (distance: number) =>
-      [cx + Math.cos(angle) * distance, cy + Math.sin(angle) * distance].map((n) => n.toFixed(1));
-    const [x1, y1] = point(radius + 8);
-    const [x2, y2] = point(radius + 20);
-    rays += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+  switch (condition) {
+    case 'sun': return sun(65, 65, 28);
+    case 'moon': return `<path d="M78 24 a42 42 0 1 0 28 60 a36 36 0 0 1 -28 -60 z" fill="${ink}"/>`;
+    case 'partly': return sun(84, 46, 20, [0, 5, 6, 7]) + cloud(20); // without the rays behind the cloud
+    case 'cloud': return cloud(2);
+    case 'fog': return cloud(-16) + strokes('M22 90 H108 M32 105 H98 M22 120 H108');
+    case 'rain': return cloud(-14) + strokes('M42 92 l-8 20 M68 92 l-8 20 M94 92 l-8 20');
+    case 'snow': return cloud(-14) + [[36, 94], [65, 94], [94, 94], [50, 114], [80, 114]]
+      .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6.5" fill="${ink}"/>`).join('');
+    case 'storm': return cloud(-14)
+      + `<polygon points="70,66 42,100 60,100 50,128 88,88 68,88 80,66" fill="${ink}" stroke="${paper}" stroke-width="5"/>`;
   }
-  return `<g fill="#fff" stroke="#000" stroke-width="5"><circle cx="${cx}" cy="${cy}" r="${radius}"/>${rays}</g>`;
-}
-
-const strokes = (d: string) =>
-  `<path d="${d}" fill="none" stroke="#000" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
-
-const ICONS: Record<Condition, () => string> = {
-  sun: () => sun(65, 65, 26),
-  moon: () => '<path d="M78 24 a42 42 0 1 0 28 60 a36 36 0 0 1 -28 -60 z"/>',
-  partly: () => sun(78, 48, 22) + cloud(18),
-  cloud: () => cloud(4),
-  fog: () => cloud(-14) + strokes('M22 88 H108 M32 101 H98 M22 114 H108'),
-  rain: () => cloud(-12) + strokes('M36 88 l-5 11 M58 88 l-5 11 M80 88 l-5 11 M102 88 l-5 11 M47 106 l-5 11 M69 106 l-5 11 M91 106 l-5 11'),
-  snow: () => cloud(-12) + [[36, 92], [65, 92], [94, 92], [50, 110], [80, 110]]
-    .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5"/>`).join(''),
-  storm: () => cloud(-12) + '<polygon points="68,70 46,98 62,98 54,122 84,90 67,90 78,70" stroke="#fff" stroke-width="3"/>',
-};
-
-export function weatherIcon(condition: Maybe<Condition>): string {
-  return condition ? ICONS[condition]() : text('--', 65, 78, 40, 'middle');
-}
-
-export function weatherBox(condition: Maybe<Condition>, x: number, y: number): string {
-  return `${box(x, y, 130, 130)}<g transform="translate(${x} ${y})">${weatherIcon(condition)}</g>`;
 }

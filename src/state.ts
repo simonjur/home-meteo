@@ -1,6 +1,5 @@
 import { fillHistory } from './prometheus.ts';
-import type { Reading } from './styles/types.ts';
-import type { ScreenState } from './types/display.ts';
+import type { Reading, ScreenState } from './types/display.ts';
 import type { PrometheusValues } from './types/prometheus.ts';
 import type { Radar } from './types/radar.ts';
 import type { Weather } from './types/weather.ts';

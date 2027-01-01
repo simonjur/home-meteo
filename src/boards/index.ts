@@ -3,7 +3,7 @@ import { outdoorBoard } from './outdoor.ts';
 import { countryRadarBoard, localRadarBoard } from './radar.ts';
 import { weatherBoard } from './weather.ts';
 import type { Texts } from '../i18n/types.ts';
-import type { Style } from '../styles/types.ts';
+import type { Style } from '../styles.ts';
 import type { ScreenState } from '../types/display.ts';
 
 // Every board works in both orientations. It returns the parts of the display, which the

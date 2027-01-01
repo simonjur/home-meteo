@@ -1,77 +1,119 @@
 import { clockParts } from '../i18n/index.ts';
-import { weatherBox } from '../icons.ts';
-import { clamp, format, text, translate } from '../svg.ts';
+import { chart, fitValue, icon, label, split, value } from '../draw.ts';
+import { format } from '../numbers.ts';
 import { NEXT_HOURS } from '../weather.ts';
-import { lineChart } from './chart.ts';
-import type { Texts } from '../i18n/types.ts';
-import type { Style } from '../styles/types.ts';
-import type { ScreenState } from '../types/display.ts';
+import { gapOf, labelBaseline, metric, page, panels } from './panels.ts';
+import type { Area } from '../draw.ts';
+import type { Panel } from './panels.ts';
+import type { ClockParts, Texts } from '../i18n/types.ts';
+import type { Style } from '../styles.ts';
+import type { Maybe, Reading, ScreenState } from '../types/display.ts';
+import type { Condition } from '../types/weather.ts';
 
-// Sum of all sections without gaps, in drawing units (landscape: of the left column).
-const PORTRAIT_FIXED_HEIGHT = 546;
-const LANDSCAPE_FIXED_HEIGHT = 340;
-
-// Returns a function that places sections below each other, starting at x.
-function stack(x: number, gap: number) {
-  let top = gap;
-  return (height: number, content: string) => {
-    const part = translate(x, top, content);
-    top += height + gap;
-    return part;
-  };
+function clockTile(style: Style, { time, weekdayShort, date }: ClockParts, { x, y, width, height, back }: Panel): string {
+  const right = x + width;
+  const middle = y + height / 2;
+  const digits = fitValue(style, time, '', height * 0.62, width * 0.68);
+  return back + value(style, time, '', x - 4, middle + digits / 2, digits, width * 0.68)
+    + label(style, weekdayShort, right, middle - 6, height * 0.3, { anchor: 'end', isStrong: true, max: width * 0.27 })
+    + label(style, date, right, middle + height * 0.28, height * 0.23, { anchor: 'end', max: width * 0.27 });
 }
 
-// One column. Spare height is shared between the gaps and the pressure chart.
-function portraitParts(state: ScreenState, height: number, style: Style, texts: Texts): string[] {
-  const { now, timeZone, indoor, outdoor, weather } = state;
-  const spare = height - PORTRAIT_FIXED_HEIGHT;
-  const gap = spare * 0.06;
-  const chartHeight = 20 + spare - 7 * gap;
-  const place = stack(0, gap);
-  const arrow = (x: number) => `<polygon points="${x},42 ${x + 30},65 ${x},88 ${x + 10},65"/>`;
+// The other reading is needed so that the indoor and outdoor values share one size.
+function climate(style: Style, name: string, reading: Partial<Reading>, other: Partial<Reading>, panel: Panel, texts: Texts): string {
+  const { x, y, width, height, back, isDark } = panel;
+  const ink = isDark ? '#fff' : '#000';
+  const right = x + width;
+  const top = labelBaseline(style, panel);
+  const show = ({ temperature }: Partial<Reading>) => format(temperature, 1, texts.decimalSeparator);
+  const temperature = show(reading);
+  const humidity = format(reading.humidity);
+  const fit = (space: number, max: number) => Math.min(...[reading, other].map((item) => fitValue(style, show(item), '°', space, max)));
 
-  return [
-    place(120, style.clock(texts, clockParts(now, timeZone, texts), 0)),
-    place(110, style.climate(texts, texts.in, indoor, outdoor, 0)),
-    place(110, style.climate(texts, texts.out, outdoor, indoor, 0)),
-    place(130, weatherBox(weather.now, 8, 0)
-      + text(style.label(texts.now), 150, 20, 18)
-      + arrow(225) + arrow(285) + arrow(345)
-      + text(`+${NEXT_HOURS}h`, 450, 20, 18, 'end')
-      + weatherBox(weather.next, 462, 0)),
-    place(56, text(style.label(texts.pressure), 12, 20, 18)
-      + text(style.label(texts.history), 12, 42, 18)
-      + style.pressure(texts, format(weather.pressure, 1), 480, 0)),
-    place(chartHeight, lineChart('', weather.history ?? [], 12, 0, 576, chartHeight)),
-  ];
+  if (style.hasTiles) {
+    const bottom = y + height - 20;
+    const humidityHeight = Math.min(48, height * 0.18);
+    const space = bottom - humidityHeight - top;
+    const digits = fit(space * 0.64, width);
+    return back + label(style, name, x, top, style.labelSize, { ink })
+      + value(style, temperature, '°', x - 3, top + (space + digits) / 2 - 3, digits, width, { ink })
+      + label(style, texts.humidity, x, bottom, style.labelSize * 0.85, { ink, max: width * 0.5 })
+      + value(style, humidity, '%', right, bottom, humidityHeight, width * 0.45, { ink, anchor: 'end' });
+  }
+  const space = y + height - top;
+  const digits = fit(space * 0.78, width * 0.58);
+  const baseline = top + (space + digits) / 2 - 3; // a comma reaches below it
+  return back + label(style, name, x, top, style.labelSize)
+    + label(style, texts.humidity, right, top, style.labelSize, { anchor: 'end' })
+    + value(style, temperature, '°', x - 3, baseline, digits, width * 0.58)
+    + value(style, humidity, '%', right, baseline, digits * style.humidityScale, width * 0.38, { anchor: 'end' });
 }
 
-// Two columns: readings on the left, forecast and pressure on the right. Spare height
-// makes the digits taller first and then widens the gaps.
-function landscapeParts(state: ScreenState, height: number, style: Style, texts: Texts): string[] {
-  const { now, timeZone, indoor, outdoor, weather } = state;
-  const spare = height - LANDSCAPE_FIXED_HEIGHT;
-  const stretch = clamp((spare - 4 * 12) / 3, 0, style.maxStretch);
-  const gap = (spare - 3 * stretch) / 4;
-  const chartHeight = height - 234 - 4 * gap;
-  const placeLeft = stack(0, gap);
-  const placeRight = stack(604, gap);
+function sky(style: Style, name: string, condition: Maybe<Condition>, panel: Panel): string {
+  const { x, y, width, height, back } = panel;
+  const top = labelBaseline(style, panel);
+  if (style.hasTiles) {
+    const size = Math.min(height * 0.95, width * 0.7);
+    return back + label(style, name, x, top, style.labelSize) + icon(style, condition, x + width - size + size * 0.06, y + (height - size) / 2, size);
+  }
+  const size = Math.min(width, y + height - top + 4);
+  return label(style, name, x, top, style.labelSize) + icon(style, condition, x - size * 0.08, top + (y + height - top - size) / 2, size);
+}
 
-  return [
-    placeLeft(120 + stretch, style.clock(texts, clockParts(now, timeZone, texts), stretch)),
-    placeLeft(110 + stretch, style.climate(texts, texts.in, indoor, outdoor, stretch)),
-    placeLeft(110 + stretch, style.climate(texts, texts.out, outdoor, indoor, stretch)),
-    placeRight(154, text(style.label(texts.now), 65, 14, 18, 'middle')
-      + text(`+${NEXT_HOURS}h`, 223, 14, 18, 'middle')
-      + weatherBox(weather.now, 0, 24)
-      + '<polygon points="137,74 152,89 137,104 142,89"/>'
-      + weatherBox(weather.next, 158, 24)),
-    placeRight(80, text(style.label(texts.pressure), 0, 14, 18)
-      + style.pressure(texts, format(weather.pressure, 1), 216, 24)),
-    placeRight(chartHeight, lineChart('', weather.history ?? [], 0, 0, 290, chartHeight)),
-  ];
+// Value above a chart without texts, or only the value.
+function smallPressure(style: Style, name: string, content: string, history: (number | null)[], area: Area, texts: Texts): string {
+  const { x, y, width, height } = area;
+  const right = x + width;
+  const top = labelBaseline(style, area);
+  const space = y + height - top;
+  const digits = fitValue(style, content, '', space * (style.hasSparkline ? 0.36 : 0.8), width);
+  const baseline = style.hasSparkline ? top + 10 + digits : top + (space + digits) / 2;
+  return label(style, name, right, top, style.labelSize, { anchor: 'end', max: width })
+    + value(style, content, '', right, baseline, digits, width, { anchor: 'end' })
+    + (style.hasSparkline ? chart(style, history, { x, y: baseline + 2, width, height: y + height - baseline - 6 },
+      { unit: '', decimals: 0, separator: texts.decimalSeparator, now: '', hasTexts: false }) : '');
 }
 
 export function weatherBoard(state: ScreenState, width: number, height: number, style: Style, texts: Texts): string[] {
-  return width > 600 ? landscapeParts(state, height, style, texts) : portraitParts(state, height, style, texts);
+  const { now, timeZone, indoor, outdoor, weather } = state;
+  const isWide = width > 600;
+  const clock = clockParts(now, timeZone, texts);
+  const pressure = { name: `${texts.pressure} (hPa)`, content: format(weather.pressure), unit: '', decimals: 0, history: weather.history ?? [] };
+  const next = `+${NEXT_HOURS}h`;
+
+  if (style.hasTiles) {
+    const area = { x: 12, y: 12, width: width - 24, height: height - 12 };
+    const rows = split(area, 'rows', isWide ? [165, 245, 200] : [150, 214, 168, 188], gapOf(style));
+    const [outside, inside] = panels(style, rows[1]!, 'columns', [1, 1], 0);
+    // In landscape the weather icons are next to the clock.
+    const [clockPanel] = panels(style, rows[0]!, 'columns', isWide ? [2, 1, 1] : [1]);
+    const [nowPanel, nextPanel] = isWide ? panels(style, rows[0]!, 'columns', [2, 1, 1]).slice(1) : panels(style, rows[2]!, 'columns', [1, 1]);
+    const [pressurePanel] = panels(style, rows.at(-1)!, 'rows', [1]);
+    return [
+      clockTile(style, clock, clockPanel!),
+      climate(style, texts.out, outdoor, indoor, outside!, texts),
+      climate(style, texts.in, indoor, outdoor, inside!, texts),
+      sky(style, texts.now, weather.now, nowPanel!),
+      sky(style, next, weather.next, nextPanel!),
+      pressurePanel!.back + metric(style, pressure, pressurePanel!, texts),
+    ];
+  }
+
+  const { header, area } = page(style, clock.weekday, clock.date, width, height);
+  const [left, right] = isWide ? panels(style, area, 'columns', [1.75, 1]) : [area, undefined];
+  const rows = panels(style, left!, 'rows', right ? [1, 1, 1] : [165, 165, 165, 190]);
+  const digits = fitValue(style, clock.time, '', rows[0]!.height * 0.8, left!.width);
+  const [skies, pressureArea] = right ? panels(style, right, 'rows', [1, 1.7]) : split(rows[3]!, 'columns', [1.4, 1], 16);
+  const [nowArea, nextArea] = panels({ ...style, lineWidth: 0 }, skies!, 'columns', [1, 1]);
+  return [
+    header + (right?.back ?? ''),
+    value(style, clock.time, '', left!.x + left!.width / 2, rows[0]!.y + (rows[0]!.height + digits) / 2, digits, left!.width, { anchor: 'middle' }),
+    climate(style, texts.out, outdoor, indoor, rows[1]!, texts),
+    climate(style, texts.in, indoor, outdoor, rows[2]!, texts),
+    (rows[3]?.back ?? '') + sky(style, texts.now, weather.now, nowArea!),
+    sky(style, next, weather.next, nextArea!),
+    right
+      ? (pressureArea as Panel).back + metric(style, pressure, pressureArea!, texts)
+      : smallPressure(style, pressure.name, pressure.content, pressure.history, pressureArea!, texts),
+  ];
 }

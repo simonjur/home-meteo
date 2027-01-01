@@ -1,11 +1,14 @@
 import { CZECHIA } from '../czechia.ts';
+import { textWidth } from '../fonts.ts';
 import { clockParts } from '../i18n/index.ts';
 import { toImagePoint } from '../radar.ts';
-import { clamp, text, translate } from '../svg.ts';
-import { GAP, TITLE_HEIGHT, titleBar } from './titleBar.ts';
+import { label, rect, split } from '../draw.ts';
+import { gapOf, page, panels, titleClock } from './panels.ts';
+import type { Area } from '../draw.ts';
 import type { Texts } from '../i18n/types.ts';
-import type { Style } from '../styles/types.ts';
+import type { Style } from '../styles.ts';
 import type { ScreenState } from '../types/display.ts';
+import type { Coordinates } from '../types/weather.ts';
 import type { RadarImage } from '../types/radar.ts';
 
 const RAIN_COLORS = ['#ccc', '#999', '#555', '#000'];
@@ -19,7 +22,7 @@ interface City {
 }
 
 interface Region {
-  // Part of the radar image. The height of the part follows the free space.
+  // Part of the radar image that is always visible. Around it the map fills the free space.
   map: { left: number; width: number; middle: number; minHeight: number; maxHeight: number };
   cities: City[];
 }
@@ -27,16 +30,16 @@ interface Region {
 // Litomyšl is in the middle. The cities are close together, so the side and height of each
 // label are chosen to avoid the others.
 const LOCAL: Region = {
-  map: { left: 281, width: 160, middle: 262, minHeight: 96, maxHeight: 119 },
+  map: { left: 281, width: 160, middle: 262, minHeight: 82, maxHeight: 200 },
   cities: [
     { name: 'Pardubice', latitude: 50.04, longitude: 15.78, side: -1, lift: 0 },
-    { name: 'Vysoké Mýto', latitude: 49.953, longitude: 16.162, side: 1, lift: 11 },
-    { name: 'Litomyšl', latitude: 49.87, longitude: 16.31, side: -1, lift: -3 },
+    { name: 'Vysoké Mýto', latitude: 49.953, longitude: 16.162, side: 1, lift: 14 },
+    { name: 'Litomyšl', latitude: 49.87, longitude: 16.31, side: -1, lift: -6 },
     { name: 'Svitavy', latitude: 49.756, longitude: 16.468, side: 1, lift: 0 },
   ],
 };
 const COUNTRY: Region = {
-  map: { left: 49, width: 504, middle: 270, minHeight: 300, maxHeight: 376 },
+  map: { left: 49, width: 504, middle: 270, minHeight: 296, maxHeight: 376 },
   cities: [
     { name: 'Praha', latitude: 50.08, longitude: 14.42, side: 1, lift: 0 },
     { name: 'Brno', latitude: 49.2, longitude: 16.61, side: 1, lift: 0 },
@@ -44,75 +47,94 @@ const COUNTRY: Region = {
   ],
 };
 
-// Fits into the given area and is centered in it horizontally.
-function radarMap({ map, cities }: Region, image: RadarImage | undefined, location: { latitude: number; longitude: number } | undefined, areaWidth: number, areaHeight: number, noData: string): string {
-  const scale = Math.min(areaWidth / map.width, areaHeight / map.minHeight);
-  const mapHeight = clamp(areaHeight / scale, map.minHeight, map.maxHeight);
-  const top = map.middle - mapHeight / 2;
-  const width = map.width * scale;
-  const height = mapHeight * scale;
+// A map without rain or cities would look like dry weather, so missing data is a text.
+function radarMap(style: Style, { map, cities }: Region, image: RadarImage | undefined, location: Coordinates | undefined, area: Area, id: string, noData: string): string {
+  const { width } = area;
+  const scale = Math.min(width / map.width, area.height / map.minHeight);
+  const height = Math.min(area.height, map.maxHeight * scale);
+  const left = map.left - (width / scale - map.width) / 2;
+  const top = map.middle - height / scale / 2;
   const toPoint = (latitude: number, longitude: number) => {
     const point = toImagePoint(latitude, longitude);
-    return { x: (point.x - map.left) * scale, y: (point.y - top) * scale };
+    return { x: (point.x - left) * scale, y: (point.y - top) * scale };
   };
 
   const rain = (image ?? []).map((path, level) => `<path d="${path}" fill="${RAIN_COLORS[level]}"/>`).join('');
   // The white line below keeps the border readable on dark rain.
-  const border = [['#fff', 6], ['#000', 2.5]].map(([color, thickness]) =>
-    `<path d="${CZECHIA}" fill="none" stroke="${color}" stroke-width="${Number(thickness) / scale}" stroke-linejoin="round"/>`).join('');
+  const border = [['#fff', 8], ['#000', 3.5]].map(([color, thickness]) =>
+    `<path d="${CZECHIA}" fill="none" stroke="${color}" stroke-width="${(Number(thickness) / scale).toFixed(2)}" stroke-linejoin="round"/>`).join('');
   const home = location && toPoint(location.latitude, location.longitude);
+  const size = style.labelSize * 0.8 * Math.min(1, width / 540);
   const places = cities.map(({ name, latitude, longitude, side, lift }) => {
     const { x, y } = toPoint(latitude, longitude);
     const isHome = home && Math.hypot(home.x - x, home.y - y) < 9; // the ring covers the point and needs more room
-    const distance = lift > 8 ? -4 : isHome ? 16 : 8; // a label above its point starts at the point
+    const distance = lift > 8 ? -5 : isHome ? 20 : 11; // a label above its point starts at the point
     return {
-      label: translate(x + side * distance, y + 5.5 - lift, text(name, 0, 0, 16, side === 1 ? 'start' : 'end')),
-      point: `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4"/>`,
+      name: label(style, name, x + side * distance, y + (lift > 8 ? -lift + 4 : size * 0.36 - lift), size, { anchor: side === 1 ? 'start' : 'end' }),
+      point: `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5"/>`,
     };
   });
-  const labels = places.map(({ label }) => label).join('');
+  const names = places.map(({ name, point }) => name + point).join('');
   // White outlines are below all labels and points, so they do not cover the neighbours.
-  const names = `<g stroke="#fff" stroke-width="5" stroke-linejoin="round">${labels}</g>${labels}${places.map(({ point }) => point).join('')}`;
-  const ring = home ? `<circle cx="${home.x.toFixed(1)}" cy="${home.y.toFixed(1)}" r="9" fill="#fff" stroke="#000" stroke-width="4"/>` : '';
+  const outlined = `<g stroke="#fff" stroke-width="6" stroke-linejoin="round">${names}</g>${names}`;
+  const ring = home ? `<circle cx="${home.x.toFixed(1)}" cy="${home.y.toFixed(1)}" r="11" fill="#fff" stroke="#000" stroke-width="6"/>` : '';
 
-  const content = `<g transform="scale(${scale.toFixed(4)}) translate(${-map.left} ${-top})">${rain}${border}</g>`
-    + (image ? names + ring : text(noData, width / 2, height / 2 + 10, 32, 'middle'));
-  return translate((areaWidth - width) / 2, 0,
-    `<svg width="${width.toFixed(1)}" height="${height.toFixed(1)}">${content}</svg>`
-    + `<rect width="${width.toFixed(1)}" height="${height.toFixed(1)}" fill="none" stroke="#000" stroke-width="2.5"/>`);
+  const frame = `width="${width.toFixed(1)}" height="${height.toFixed(1)}" rx="${style.hasTiles ? 10 : 0}"`;
+  return `<clipPath id="${id}"><rect ${frame}/></clipPath><g transform="translate(${area.x.toFixed(1)} ${area.y.toFixed(1)})">`
+    + `<g clip-path="url(#${id})"><rect ${frame} fill="#fff"/>`
+    + `<g transform="scale(${scale.toFixed(4)}) translate(${(-left).toFixed(2)} ${(-top).toFixed(2)})">${rain}${border}</g>`
+    + (image ? outlined + ring : label(style, noData, width / 2, height / 2 + 12, 36, { anchor: 'middle', outline: '#fff' }))
+    + `</g><rect ${frame} fill="none" stroke="#000" stroke-width="3"/></g>`;
+}
+
+const LEGEND_HEIGHT = 36;
+const LABEL_HEIGHT = 46;
+
+function legend(style: Style, { x, y, width }: Area, texts: Texts): string {
+  const size = style.labelSize * 0.77;
+  const shares = texts.rainLevels.map((name) => 31 + textWidth(name, size, style.family, style.labelWeight));
+  const gap = (width - shares.reduce((sum, share) => sum + share, 0)) / 3;
+  return split({ x, y, width, height: LEGEND_HEIGHT }, 'columns', shares, gap).map((part, level) =>
+    `<rect x="${part.x + 1}" y="${y + 9}" width="22" height="20" fill="${RAIN_COLORS[level]}" stroke="#000" stroke-width="2"/>`
+      + label(style, texts.rainLevels[level]!, part.x + 31, y + 19 + size * 0.36, size)).join('');
 }
 
 function radarBoard(region: Region, title: string, state: ScreenState, width: number, height: number, style: Style, texts: Texts): string[] {
   const { radar, weather, timeZone } = state;
   const isWide = width > 600;
-  const labelHeight = 26;
-  const legendHeight = 34;
-  const mapWidth = isWide ? (width - 28) / 2 : width - 16;
-  // Two maps side by side do not fill the height, so they are centered together with the legend.
-  const tallest = labelHeight + 8 + (mapWidth / region.map.width) * region.map.maxHeight;
-  const free = height - GAP - TITLE_HEIGHT - legendHeight;
-  const available = isWide ? Math.min(free, tallest) : free;
-  const top = GAP + TITLE_HEIGHT + (free - available) / 2;
-  const mapHeight = (isWide ? available : available / 2) - labelHeight - 4;
+  const isBar = style.title === 'bar'; // maps from edge to edge with a label in the corner
+  const { header, area } = page(style, title, titleClock(style, state, texts), width, height);
+  const available = area.height - LEGEND_HEIGHT;
+  // Two maps side by side may not fill the height. They are then centered with the legend.
+  const mapWidth = isBar ? width / 2 : (area.width - gapOf(style)) / 2 - (style.hasTiles ? 20 : 0);
+  const tallest = mapWidth * (region.map.maxHeight / region.map.width) + (isBar ? 0 : LABEL_HEIGHT + (style.hasTiles ? 10 : 2));
+  const freeHeight = isWide ? Math.min(available, tallest) : available;
+  const free = { ...area, y: area.y + (available - freeHeight) / 2, height: freeHeight };
+  const areas = isBar
+    ? split({ ...free, x: 0, width }, isWide ? 'columns' : 'rows', [1, 1], 0).map((part) => ({ ...part, back: '' }))
+    : panels({ ...style, lineWidth: 0 }, free, isWide ? 'columns' : 'rows', [1, 1]);
 
-  const map = (label: string, minutes: number, image: RadarImage | undefined, x: number, y: number) => {
+  const map = (name: string, minutes: number, image: RadarImage | undefined, index: number) => {
+    const part = areas[index]!;
     const time = radar ? ` ${clockParts(new Date(radar.time + minutes * 60 * 1000), timeZone, texts).time}` : '';
-    return translate(x, y, text(style.label(label) + time, 4, 20, 18)
-      + translate(0, labelHeight, radarMap(region, image, weather.location, mapWidth, mapHeight, style.label(texts.sources.none))));
+    const inset = style.hasTiles ? 8 : 0; // the map is wider than the text of the tile
+    const mapArea = isBar ? part : {
+      x: part.x - inset, y: part.y + LABEL_HEIGHT, width: part.width + 2 * inset, height: part.height - LABEL_HEIGHT - (style.hasTiles ? 10 : 2),
+    };
+    const drawing = part.back + radarMap(style, region, image, weather.location, mapArea, `map-${index}`, texts.sources.none);
+    // The license requires the author.
+    const credit = index ? '' : label(style, 'Data: ČHMÚ, CC BY 4.0', part.x + part.width - (isBar ? 8 : 0),
+      isBar ? part.y + part.height - 10 : part.y + 32, style.labelSize * 0.6, { anchor: 'end', outline: isBar ? '#fff' : undefined });
+    if (!isBar) return drawing + label(style, name + time, part.x, part.y + 33, style.labelSize) + credit;
+    const tagWidth = textWidth(name + time, 24, style.family, style.valueWeight) + 24;
+    return drawing + rect({ x: part.x, y: part.y, width: tagWidth, height: 36 }, '#000')
+      + label(style, name + time, part.x + 12, part.y + 27, 24, { ink: '#fff', isStrong: true }) + credit;
   };
-  const legend = texts.rain.map((label, level) => {
-    const x = 12 + level * ((width - 24) / 4);
-    return `<rect x="${x}" y="7" width="26" height="20" fill="${RAIN_COLORS[level]}" stroke="#000" stroke-width="1.5"/>`
-      + text(style.label(label), x + 33, 23, 17);
-  }).join('');
-
   return [
-    translate(0, GAP, titleBar(style.title(title), state, width, texts, style)),
-    map(texts.now, 0, radar?.now, 8, top)
-      // The license requires the author.
-      + text('Data: ČHMÚ, CC BY 4.0', width - 12, top + 19, 14, 'end'),
-    map(texts.inAnHour, 60, radar?.inAnHour, isWide ? 20 + mapWidth : 8, isWide ? top : top + available / 2),
-    translate(0, top + available, legend),
+    header,
+    map(texts.now, 0, radar?.now, 0),
+    map(texts.inAnHour, 60, radar?.inAnHour, 1),
+    legend(style, { ...area, x: 20, width: width - 40, y: free.y + free.height }, texts),
   ];
 }
 

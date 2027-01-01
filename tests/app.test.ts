@@ -23,16 +23,17 @@ afterEach(() => {
 });
 
 const post = (path: string, body: string) => fetch(address + path, { method: 'POST', body });
-const weatherBoard = async () => (await fetch(`${address}/screen?style=modern&board=1`)).text();
-const outdoorBoard = async () => (await fetch(`${address}/screen?style=modern&board=2`)).text();
+const weatherBoard = async () => (await fetch(`${address}/screen?style=poster&board=1`)).text();
+const outdoorBoard = async () => (await fetch(`${address}/screen?style=poster&board=2`)).text();
 
 test.each([
   ['/', 'text/html; charset=utf-8', '<!DOCTYPE html>', 'no-store'],
-  ['/screen?style=modern', 'text/html; charset=utf-8', '<svg', 'no-store'],
+  ['/screen?style=poster', 'text/html; charset=utf-8', '<svg', 'no-store'],
   ['/screen.png?w=200&h=300', 'image/png', '\x89PNG', 'no-store'],
   ['/device', 'text/html; charset=utf-8', '<!DOCTYPE html>', 'no-store'],
   ['/health', 'text/plain; charset=utf-8', 'ok', 'no-store'],
   ['/fonts/inter-700.woff2', 'font/woff2', 'wOF2', 'public, max-age=31536000'],
+  ['/fonts/barlow-700.woff2', 'font/woff2', 'wOF2', 'public, max-age=31536000'],
 ])('serves %s', async (path, type, start, cache) => {
   const response = await fetch(address + path);
   expect(response.status).toBe(200);
@@ -72,11 +73,11 @@ test('shows posted readings for one hour', async () => {
   expect(response.headers.get('content-type')).toBe('application/json; charset=utf-8');
   expect(await response.json()).toEqual({ ok: true });
   const board = await outdoorBoard();
-  expect(board).toContain('Out: sensor');
+  expect(board).toContain('>sensor<');
   expect(board).toContain('>91<');
 
   vi.setSystemTime(NOW + 60 * 60 * 1000 - 1);
-  expect(await outdoorBoard()).toContain('Out: sensor');
+  expect(await outdoorBoard()).toContain('>sensor<');
   vi.setSystemTime(NOW + 60 * 60 * 1000);
   expect(await outdoorBoard()).toContain('agdatasmart.com');
 });

@@ -1,9 +1,14 @@
 import type { Language, Source } from '../i18n/types.ts';
-import type { Reading, StyleName } from '../styles/types.ts';
+import type { StyleName } from '../styles.ts';
 import type { Radar } from './radar.ts';
 import type { Weather } from './weather.ts';
 
 export type Maybe<T> = T | null | undefined;
+
+export interface Reading {
+  temperature: number;
+  humidity: number;
+}
 
 export interface Battery {
   level: number; // percent

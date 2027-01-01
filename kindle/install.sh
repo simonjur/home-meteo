@@ -82,10 +82,10 @@ if [ -f "$CONF" ]; then
   echo "Using $CONF"
 else
   SERVER=$(ask "Address of the meteostation server, as seen from the Kindle" "http://192.168.1.10:3000")
-  STYLE=$(ask "Style, garni or modern" modern)
+  STYLE=$(ask "Style, tiles, poster or timetable" tiles)
   ROTATE=$(ask "Rotation, 0, 90 or 270" 0)
   [[ "$SERVER" =~ ^https?://[A-Za-z0-9.:-]+/?$ ]] || fail "the server address must look like http://192.168.1.10:3000"
-  [[ "$STYLE" =~ ^(garni|modern)$ ]] || fail "unknown style: $STYLE"
+  [[ "$STYLE" =~ ^(tiles|poster|timetable)$ ]] || fail "unknown style: $STYLE"
   [[ "$ROTATE" =~ ^(0|90|270)$ ]] || fail "unknown rotation: $ROTATE"
   URL="${SERVER%/}/screen.png?style=$STYLE&rotate=$ROTATE"
   sed "s|^URL=.*|URL='${URL//&/\\&}'|" "$DIR/meteo.conf.example" >"$CONF"

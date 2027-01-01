@@ -1,7 +1,6 @@
 import { cs } from './cs.ts';
 import { en } from './en.ts';
-import type { Language, Texts } from './types.ts';
-import type { ClockParts } from '../styles/types.ts';
+import type { ClockParts, Language, Texts } from './types.ts';
 
 export const TEXTS: Record<Language, Texts> = { en, cs };
 
@@ -17,12 +16,14 @@ export function clockParts(now: Date, timeZone: string, { locale }: Texts): Cloc
     timeZone, hourCycle: 'h23', day: '2-digit', month: '2-digit',
     year: 'numeric', hour: '2-digit', minute: '2-digit',
   }).formatToParts(now).forEach(({ type, value }) => { parts[type] = value; });
-  const weekday = (length: 'long' | 'short') =>
-    new Intl.DateTimeFormat(locale, { timeZone, weekday: length }).format(now);
+  const weekday = (length: 'long' | 'short') => {
+    const name = new Intl.DateTimeFormat(locale, { timeZone, weekday: length }).format(now);
+    return name.charAt(0).toUpperCase() + name.slice(1);
+  };
   return {
     time: `${parts.hour}:${parts.minute}`,
     weekday: weekday('long'),
     weekdayShort: weekday('short'),
-    date: `${parts.day}.${parts.month}.${parts.year}`,
+    date: `${parts.day}.${parts.month}.`,
   };
 }

@@ -1,12 +1,14 @@
 import { getBoards } from './boards/index.ts';
+import { fontCss } from './fonts.ts';
+import { FOOTER_HEIGHT, footer } from './footer.ts';
 import { TEXTS } from './i18n/index.ts';
-import { STYLES } from './styles/index.ts';
-import { clamp, deviceStatus, translate } from './svg.ts';
+import { clamp } from './numbers.ts';
+import { DEFAULT_STYLE, STYLES } from './styles.ts';
 import type { DisplayOptions, ScreenState, Viewport } from './types/display.ts';
 
 // Draws the whole display as one SVG, so it scales to any Kindle screen without
-// relying on modern CSS. Everything is pure black on white for e-ink,
-// except for the grays of the radar.
+// relying on modern CSS. Everything is black on white for e-ink,
+// except for the gray tiles and the grays of the radar.
 
 // Kindle 11th generation: 1072 x 1448 pixels, less an estimated 222 pixels for the
 // browser bars. Used only for the first paint; the page then reports its real size.
@@ -15,20 +17,11 @@ const DEFAULT_VIEWPORT: Viewport = { width: 1072, height: 1226 };
 // Sizes in drawing units.
 const PORTRAIT = { width: 600, minHeight: 610, maxHeight: 900 };
 const LANDSCAPE = { width: 900, minHeight: 390, maxHeight: 850 };
-const HEADER_HEIGHT = 24; // line with the status of the device, if it is reported
-const DOTS_HEIGHT = 16; // line that shows which board is active
 
-const DEFAULT_OPTIONS: DisplayOptions = { style: 'garni', rotation: 0, language: 'en' };
+const DEFAULT_OPTIONS: DisplayOptions = { style: DEFAULT_STYLE, rotation: 0, language: 'en' };
 
 function boardIndex(count: number, board = 1): number {
   return (((board - 1) % count) + count) % count;
-}
-
-function boardDots(active: number, count: number, center: number, y: number): string {
-  return Array.from({ length: count }, (_, index) => {
-    const x = center + (index - (count - 1) / 2) * 20;
-    return `<circle cx="${x}" cy="${y}" r="5" fill="${index === active ? '#000' : '#fff'}" stroke="#000" stroke-width="2"/>`;
-  }).join('');
 }
 
 export function renderScreen(state: ScreenState, viewport = DEFAULT_VIEWPORT, options = DEFAULT_OPTIONS): string {
@@ -38,28 +31,23 @@ export function renderScreen(state: ScreenState, viewport = DEFAULT_VIEWPORT, op
   const [across, down] = rotation ? [viewport.height, viewport.width] : [viewport.width, viewport.height];
   const layout = across > down ? LANDSCAPE : PORTRAIT;
   const width = layout.width;
-  const header = options.battery || options.network ? HEADER_HEIGHT : 0;
-  const height = Math.round(clamp((width * down) / across, layout.minHeight + header + (options.board === undefined ? 0 : DOTS_HEIGHT), layout.maxHeight));
-  const footer = options.board === undefined ? 0 : DOTS_HEIGHT;
-  const mainHeight = height - header - footer;
+  const hasFooter = Boolean(options.battery || options.network) || options.board !== undefined;
+  const footerHeight = hasFooter ? FOOTER_HEIGHT : 0;
+  const height = Math.round(clamp((width * down) / across, layout.minHeight + footerHeight, layout.maxHeight));
   const boards = getBoards(state);
-  const board = boardIndex(boards.length, options.board);
-  let parts = boards[board]!(state, width, mainHeight, style, texts);
-  if (header) {
-    parts = [
-      translate(0, 8, deviceStatus(options.battery, options.network, width)),
-      ...parts.map((part) => translate(0, header, part)),
-    ];
+  const active = boardIndex(boards.length, options.board);
+  const parts = boards[active]!(state, width, height - footerHeight, style, texts);
+  if (hasFooter) {
+    const dots = options.board === undefined ? undefined : { active, count: boards.length };
+    parts.push(footer(style, { battery: options.battery, network: options.network, dots }, width, height));
   }
-
-  if (footer) parts.push(boardDots(board, boards.length, width / 2, height - 9));
 
   let content = parts.map((part) => `<g class="part">${part}</g>`).join('');
   if (rotation === 90) content = `<g transform="translate(${height} 0) rotate(90)">${content}</g>`;
   if (rotation === 270) content = `<g transform="translate(0 ${width}) rotate(270)">${content}</g>`;
   const viewBox = rotation ? `0 0 ${height} ${width}` : `0 0 ${width} ${height}`;
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="${viewBox}" preserveAspectRatio="xMidYMid meet" font-family="${style.fontFamily}" fill="#000">${content}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="${viewBox}" preserveAspectRatio="xMidYMid meet" font-family="${style.family}" fill="#000">${content}</svg>`;
 }
 
 // The Kindle browser is an old Chromium, so this sticks to ES5. Only the parts that
@@ -153,7 +141,7 @@ export function renderPage(state: ScreenState, displayOptions = DEFAULT_OPTIONS)
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <noscript><meta http-equiv="refresh" content="60"></noscript>
 <style>
-${STYLES[options.style].css}
+${fontCss(STYLES[options.style].family)}
 html, body, #screen { width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden; }
 body { background: #fff; }
 svg { display: block; }

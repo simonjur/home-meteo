@@ -11,12 +11,13 @@ A small TypeScript server that shows a black and white weather station on a Kind
 
 ## Screenshots
 
-All boards with sample data, first in the `modern` style, then in `garni`:
+All boards with sample data, in the styles `tiles`, `poster` and `timetable`:
 
 | Weather | Outdoor | Forecast | Local radar | Radar of Czechia |
 | --- | --- | --- | --- | --- |
-| ![Weather board, modern style](tests/layout/expected/portrait-en-modern-weather.png) | ![Outdoor board, modern style](tests/layout/expected/portrait-en-modern-outdoor.png) | ![Forecast board, modern style](tests/layout/expected/portrait-en-modern-forecast.png) | ![Radar board, modern style](tests/layout/expected/portrait-en-modern-radar.png) | ![Radar board of Czechia, modern style](tests/layout/expected/portrait-en-modern-radar-country.png) |
-| ![Weather board, garni style](tests/layout/expected/portrait-en-garni-weather.png) | ![Outdoor board, garni style](tests/layout/expected/portrait-en-garni-outdoor.png) | ![Forecast board, garni style](tests/layout/expected/portrait-en-garni-forecast.png) | ![Radar board, garni style](tests/layout/expected/portrait-en-garni-radar.png) | ![Radar board of Czechia, garni style](tests/layout/expected/portrait-en-garni-radar-country.png) |
+| ![Weather board, tiles style](tests/layout/expected/portrait-en-tiles-weather.png) | ![Outdoor board, tiles style](tests/layout/expected/portrait-en-tiles-outdoor.png) | ![Forecast board, tiles style](tests/layout/expected/portrait-en-tiles-forecast.png) | ![Radar board, tiles style](tests/layout/expected/portrait-en-tiles-radar.png) | ![Radar board of Czechia, tiles style](tests/layout/expected/portrait-en-tiles-radar-country.png) |
+| ![Weather board, poster style](tests/layout/expected/portrait-en-poster-weather.png) | ![Outdoor board, poster style](tests/layout/expected/portrait-en-poster-outdoor.png) | ![Forecast board, poster style](tests/layout/expected/portrait-en-poster-forecast.png) | ![Radar board, poster style](tests/layout/expected/portrait-en-poster-radar.png) | ![Radar board of Czechia, poster style](tests/layout/expected/portrait-en-poster-radar-country.png) |
+| ![Weather board, timetable style](tests/layout/expected/portrait-en-timetable-weather.png) | ![Outdoor board, timetable style](tests/layout/expected/portrait-en-timetable-outdoor.png) | ![Forecast board, timetable style](tests/layout/expected/portrait-en-timetable-forecast.png) | ![Radar board, timetable style](tests/layout/expected/portrait-en-timetable-radar.png) | ![Radar board of Czechia, timetable style](tests/layout/expected/portrait-en-timetable-radar-country.png) |
 
 ## Run
 
@@ -61,17 +62,18 @@ The layout targets the Kindle 11th generation (1072 x 1448) and adapts to the he
 
 ### Styles
 
-- `http://<server-ip>:3000/?style=garni`: LCD look of the original weather station (default)
-- `http://<server-ip>:3000/?style=modern`: the same layout with the [Inter](https://rsms.me/inter/) font
+- `http://<server-ip>:3000/?style=tiles`: each value on its own gray tile, the most important one on black (default)
+- `http://<server-ip>:3000/?style=poster`: black title bar and large digits between thick lines
+- `http://<server-ip>:3000/?style=timetable`: rows and columns in narrow letters, with the tallest digits
 
-Options can be combined, for example `?style=modern&rotate=90`.
+Options can be combined, for example `?style=tiles&rotate=90`.
 
 ### Boards
 
 There are five boards; the dots at the bottom show the active one:
 
 1. Weather
-2. Outdoor details: source of the values, 24 hour minimum and maximum, temperature, humidity and pressure charts
+2. Outdoor details: source of the values, and temperature, humidity and pressure with their charts of the last 24 hours, which name the highest and lowest value
 3. Forecast for 5 days
 4. Rain radar of the area around Litomyšl, now and in one hour, with a ring at your location. Shown only if `COUNTRY` is `CZ`
 5. The same radar for the whole of Czechia
@@ -93,14 +95,14 @@ The layout switches to two columns when the browser window is wider than it is t
 
 | Parameter | Meaning |
 | --- | --- |
-| `style` | `garni` (default) or `modern` |
+| `style` | `tiles` (default), `poster` or `timetable` |
 | `rotate` | `90` or `270` for landscape content |
 | `board` | `1` to `5`, also draws the dots. Without it, the weather board without dots |
 | `w`, `h` | Image size in pixels, 100 to 4000 each |
 | `battery`, `charging` | Battery level in percent, and `1` while charging. The Kindle script adds them by itself |
-| `ip`, `wifi` | IP address and Wi-Fi signal in percent, shown in the line above the clock. Also added by the Kindle script |
+| `ip`, `wifi` | IP address and Wi-Fi signal in percent, shown in the bottom line; the signal is drawn as bars. Also added by the Kindle script |
 
-For example: `http://<server-ip>:3000/screen.png?style=modern&rotate=90`
+For example: `http://<server-ip>:3000/screen.png?style=tiles&rotate=90`
 
 ### Example addresses
 
@@ -109,33 +111,34 @@ For a server started with `npm start` on the same computer.
 Web page:
 
 - Default: <http://localhost:3000/>
-- Modern style: <http://localhost:3000/?style=modern>
-- Garni, rotated: <http://localhost:3000/?style=garni&rotate=90>
-- Modern, rotated the other way: <http://localhost:3000/?style=modern&rotate=270>
-- Outdoor details: <http://localhost:3000/?style=modern&board=2>
-- Forecast: <http://localhost:3000/?style=modern&board=3>
-- Local radar: <http://localhost:3000/?style=modern&board=4>
-- Radar of Czechia: <http://localhost:3000/?style=modern&board=5>
-- With device status: <http://localhost:3000/?style=modern&battery=82&ip=192.168.1.20&wifi=100>
+- Poster style: <http://localhost:3000/?style=poster>
+- Timetable style: <http://localhost:3000/?style=timetable>
+- Rotated: <http://localhost:3000/?rotate=90>
+- Poster, rotated the other way: <http://localhost:3000/?style=poster&rotate=270>
+- Outdoor details: <http://localhost:3000/?style=tiles&board=2>
+- Forecast: <http://localhost:3000/?style=tiles&board=3>
+- Local radar: <http://localhost:3000/?style=tiles&board=4>
+- Radar of Czechia: <http://localhost:3000/?style=tiles&board=5>
+- With device status: <http://localhost:3000/?style=tiles&battery=82&ip=192.168.1.20&wifi=100>
 - Browser size and version: <http://localhost:3000/device>
 
 PNG image:
 
-- Kindle 11, portrait: <http://localhost:3000/screen.png?style=modern>
-- Kindle 11, content rotated: <http://localhost:3000/screen.png?style=modern&rotate=90>
-- Landscape image: <http://localhost:3000/screen.png?style=modern&w=1448&h=1072>
-- Outdoor details: <http://localhost:3000/screen.png?style=modern&board=2>
-- Local radar: <http://localhost:3000/screen.png?style=modern&board=4>
-- Radar of Czechia: <http://localhost:3000/screen.png?style=modern&board=5>
-- Forecast, landscape: <http://localhost:3000/screen.png?style=garni&board=3&w=1448&h=1072>
-- Smaller screen: <http://localhost:3000/screen.png?style=garni&w=758&h=1024>
-- Battery charging, weak Wi-Fi: <http://localhost:3000/screen.png?style=modern&battery=57&charging=1&ip=192.168.1.20&wifi=40>
-- Battery almost empty: <http://localhost:3000/screen.png?style=garni&battery=8&ip=192.168.1.20&wifi=80>
+- Kindle 11, portrait: <http://localhost:3000/screen.png?style=tiles>
+- Kindle 11, content rotated: <http://localhost:3000/screen.png?style=tiles&rotate=90>
+- Landscape image: <http://localhost:3000/screen.png?style=tiles&w=1448&h=1072>
+- Outdoor details: <http://localhost:3000/screen.png?style=tiles&board=2>
+- Local radar: <http://localhost:3000/screen.png?style=tiles&board=4>
+- Radar of Czechia: <http://localhost:3000/screen.png?style=tiles&board=5>
+- Forecast, landscape: <http://localhost:3000/screen.png?style=timetable&board=3&w=1448&h=1072>
+- Smaller screen: <http://localhost:3000/screen.png?style=timetable&w=758&h=1024>
+- Battery charging, weak Wi-Fi: <http://localhost:3000/screen.png?style=tiles&battery=57&charging=1&ip=192.168.1.20&wifi=40>
+- Battery almost empty: <http://localhost:3000/screen.png?style=timetable&battery=8&ip=192.168.1.20&wifi=80>
 
 In a terminal, put the address in quotes, because `&` has a special meaning there:
 
 ```sh
-curl -o meteo.png 'http://localhost:3000/screen.png?style=modern&battery=82&wifi=100'
+curl -o meteo.png 'http://localhost:3000/screen.png?style=tiles&battery=82&wifi=100'
 ```
 
 ### Jailbroken Kindle
@@ -189,12 +192,12 @@ npm run test:mutation -- --mutate src/app.ts
 
 ### Fonts
 
-`src/fonts/` contains the [Inter](https://rsms.me/inter/) font in two weights, bold (700) and extra bold (800), and each weight in two formats:
+`src/fonts/` contains [Inter](https://rsms.me/inter/) for the styles `tiles` and `poster`, and [Barlow Condensed](https://github.com/jpt/barlow) for `timetable`. Each has two weights, and each weight two formats:
 
-- `.woff2` for the web page. The Kindle browser does not have Inter, so the page downloads it from this server. That also works without internet access.
+- `.woff2` for the web page. The Kindle browser does not have these fonts, so the page downloads them from this server. That also works without internet access.
 - `.ttf` for `/screen.png`. The server draws the PNG with [resvg](https://github.com/thx/resvg-js), which cannot read WOFF2. The Docker image has no fonts of its own, so without these files the PNG would have no text.
 
-The files are reduced to Latin letters, including the Czech ones, to stay small. A language with other letters needs new files. Inter has its own license, the SIL Open Font License in `src/fonts/LICENSE`.
+The files are reduced to Latin letters, including the Czech ones, to stay small. A language with other letters needs new files. Both fonts have their own license, the SIL Open Font License, in `src/fonts/LICENSE` (Inter) and `src/fonts/LICENSE-barlow`.
 
 ## Sensors
 

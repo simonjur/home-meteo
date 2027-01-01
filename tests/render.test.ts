@@ -22,65 +22,81 @@ test.each([
   [1072, 1226, 270, '0 0 787 900'],
 ] as const)('uses the landscape layout for %i x %i rotated by %i', (width, height, rotation, viewBox) => {
   const state = { now: new Date(), timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'none' as const };
-  const svg = renderScreen(state, { width, height }, { style: 'garni', rotation, language: 'en' });
+  const svg = renderScreen(state, { width, height }, { style: 'tiles', rotation, language: 'en' });
   expect(svg).toContain(`viewBox="${viewBox}"`);
   expect(svg.includes('rotate(')).toBe(rotation !== 0);
   expect(svg).not.toMatch(/NaN|undefined|Infinity/);
 });
 
-test('modern style uses text instead of seven-segment digits', () => {
+const STYLE_NAMES = ['tiles', 'poster', 'timetable'] as const;
+
+test.each(STYLE_NAMES)('%s style shows time and values in both languages', (style) => {
   const state = {
     now: new Date('2026-12-30T12:34:00Z'), timeZone: 'UTC', indoor: { temperature: 21.6, humidity: 73 },
-    outdoor: {}, weather: {}, outdoorSource: 'none' as const,
+    outdoor: {}, weather: { pressure: 1004.6 }, outdoorSource: 'none' as const,
   };
-  const garni = renderScreen(state);
-  const modern = renderScreen(state, undefined, { style: 'modern', rotation: 0, language: 'en' });
-  expect(garni).not.toContain('12:34');
-  expect(modern).toContain('12:34');
-  expect(modern).toContain('Wednesday');
-  expect(modern).toContain('>21.6<');
-  expect(modern).not.toMatch(/NaN|undefined|Infinity/);
+  const render = (language: 'en' | 'cs') => renderScreen(state, undefined, { style, rotation: 0, language });
+  const english = render('en');
+  for (const expected of ['>12:34<', '>30.12.<', '>21.6<', '>73<', '>1005<', 'Inside', 'Outside', 'Humidity', 'Pressure (hPa)']) expect(english).toContain(expected);
+  expect(english).toMatch(style === 'tiles' ? />Wed</ : />Wednesday</);
+  const czech = render('cs');
+  for (const expected of ['Uvnitř', 'Venku', 'Vlhkost', '>21<tspan', '>,</tspan>6<']) expect(czech).toContain(expected);
+  expect(czech).toMatch(style === 'tiles' ? />St</ : />Středa</);
+  expect(czech).not.toMatch(/Humidity|Pressure|Now|Inside/);
 });
 
-test('shows Czech texts, weekday and decimal comma', () => {
-  const state = {
-    now: new Date('2026-12-30T12:34:00Z'), timeZone: 'UTC', indoor: { temperature: 21.6, humidity: 73 },
-    outdoor: {}, weather: {}, outdoorSource: 'none' as const,
-  };
-  const modern = renderScreen(state, undefined, { style: 'modern', rotation: 0, language: 'cs' });
-  for (const expected of ['Středa', 'Uvnitř', 'Venku', 'Vlhkost', '>,</tspan>6']) expect(modern).toContain(expected);
-  expect(modern).not.toMatch(/Humidity|Pressure|Now|Time/);
-  expect(renderScreen(state, undefined, { style: 'garni', rotation: 0, language: 'cs' })).toContain('>ST<');
+test('tiles are the default style', () => {
+  const state = { now: new Date(), timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'none' as const };
+  expect(renderScreen(state)).toBe(renderScreen(state, undefined, { style: 'tiles', rotation: 0, language: 'en' }));
 });
 
-test.each(['garni', 'modern'] as const)('%s style shows the battery only when it is reported', (style) => {
+test.each([['tiles', 'Inter', 'inter-800'], ['timetable', 'Barlow Condensed', 'barlow-600']] as const)('page of the %s style loads only its fonts', (style, family, file) => {
+  const state = { now: new Date(), timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'none' as const };
+  const page = renderPage(state, { style, rotation: 0, language: 'en' });
+  expect(page).toContain(`font-family="${family}"`);
+  expect(page).toContain(`font-family: '${family}'; font-weight: ${file.slice(-3)}; src: url(fonts/${file}.woff2)`);
+  expect(page.match(/@font-face/g)).toHaveLength(2);
+});
+
+test.each(STYLE_NAMES)('%s style shows the battery only when it is reported', (style) => {
   const state = { now: new Date(), timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'none' as const };
   const render = (battery?: { level: number; charging: boolean }) =>
     renderScreen(state, undefined, { style, rotation: 0, language: 'en', battery });
   expect(render({ level: 85, charging: false })).toContain('>85%<');
-  expect(render({ level: 85, charging: true }).length).toBeGreaterThan(render({ level: 85, charging: false }).length);
+  expect(render({ level: 85, charging: false })).not.toContain('<polygon');
+  expect(render({ level: 85, charging: true })).toContain('<polygon');
   expect(render()).not.toContain('85%');
 });
 
 test('shows address and Wi-Fi signal only when it is reported', () => {
   const state = { now: new Date(), timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'none' as const };
-  const options = { style: 'modern', rotation: 0, language: 'en' } as const;
-  const svg = renderScreen(state, undefined, { ...options, network: { ip: '192.168.1.20', wifi: 80 } });
-  expect(svg).toContain('>192.168.1.20<');
-  expect(svg).toContain('>80%<');
-  expect(renderScreen(state, undefined, { ...options, network: { wifi: 40 } })).toContain('>40%<');
-  expect(renderScreen(state, undefined, options)).not.toMatch(/192\.168|80%/);
+  const options = { style: 'poster', rotation: 0, language: 'en' } as const;
+  const render = (network?: { ip?: string; wifi?: number }) => renderScreen(state, undefined, { ...options, network });
+  const bars = (svg: string) => [...svg.matchAll(/width="5" height="([\d.]+)"/g)].map((match) => Number(match[1]));
+  expect(render({ ip: '192.168.1.20', wifi: 80 })).toContain('>192.168.1.20<');
+  expect(bars(render({ ip: '192.168.1.20', wifi: 80 }))).toEqual([5, 7.5, 10, 12.5, 2]);
+  expect(bars(render({ wifi: 0 }))).toEqual([2, 2, 2, 2, 2]);
+  expect(bars(render({ ip: '192.168.1.20' }))).toEqual([]);
+  expect(render()).not.toContain('192.168');
+});
+
+test('the active board has a black dot', () => {
+  const state = { now: new Date(), timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'none' as const };
+  const dots = (board?: number) => [...renderScreen(state, undefined, { style: 'tiles', rotation: 0, language: 'en', board }).matchAll(/r="6" fill="(#\w+)"/g)].map((match) => match[1]);
+  expect(dots(2)).toEqual(['#fff', '#000', '#fff']);
+  expect(dots()).toEqual([]);
 });
 
 test('page keeps the device status in its update requests', () => {
   const state = { now: new Date(), timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'none' as const };
-  const options = { style: 'modern', rotation: 90, language: 'en' } as const;
+  const options = { style: 'poster', rotation: 90, language: 'en' } as const;
   expect(renderPage(state, { ...options, battery: { level: 10, charging: false }, network: { ip: '192.168.1.20', wifi: 80 } }))
-    .toContain('data-options="style=modern&amp;rotate=90&amp;board=1&amp;battery=10&amp;charging=0&amp;ip=192.168.1.20&amp;wifi=80"');
-  expect(renderPage(state, options)).toContain('data-options="style=modern&amp;rotate=90&amp;board=1"');
+    .toContain('data-options="style=poster&amp;rotate=90&amp;board=1&amp;battery=10&amp;charging=0&amp;ip=192.168.1.20&amp;wifi=80"');
+  expect(renderPage(state, { ...options, battery: { level: 10, charging: true } })).toContain('&amp;battery=10&amp;charging=1"');
+  expect(renderPage(state, options)).toContain('data-options="style=poster&amp;rotate=90&amp;board=1"');
 });
 
-test.each(['garni', 'modern'] as const)('%s style draws all boards with and without data', (style) => {
+test.each(STYLE_NAMES)('%s style draws all boards with and without data', (style) => {
   const now = new Date('2026-12-30T12:34:00Z');
   const empty = { now, timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'none' as const };
   const full = {
@@ -99,10 +115,10 @@ test.each(['garni', 'modern'] as const)('%s style draws all boards with and with
   }
   expect(render(full, 3)).toContain('2.4 mm');
   const withPressure = { ...full, weather: { ...full.weather, history: [1001, null, 1004, 1005] } };
-  expect(render(withPressure, 2)).toMatch(/Pressure \(hPa\)|PRESSURE \(hPa\)/);
-  expect(render(withPressure, 2)).toContain('>1003</text>');
-  expect(render(withPressure, 1)).toContain('>1003</text>');
-  expect(render(withPressure, 1)).toMatch(/<path d="M[\d.]+ [\d.]+h0\.1M/); // a value without neighbours is a dot
+  // The chart names its highest and lowest value.
+  expect(render(withPressure, 2)).toContain('>1005</text>');
+  expect(render(withPressure, 2)).toContain('>1001</text>');
+  expect(render(withPressure, 2)).toMatch(/<path d="M[\d.]+ [\d.]+h0\.1M/); // a value without neighbours is a dot
   expect(render({ ...full, outdoorSource: 'prometheus' }, 2)).toContain('agdatasmart.com');
   expect(render({ ...full, outdoorSource: 'online' }, 2)).toContain('open-meteo.com');
   // Boards repeat in both directions, so the device does not need to know their number.

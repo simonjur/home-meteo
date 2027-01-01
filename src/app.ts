@@ -1,12 +1,11 @@
-import { readFileSync } from 'node:fs';
 import http from 'node:http';
+import { WEB_FONTS } from './fonts.ts';
 import { renderPng } from './png.ts';
 import { renderDevicePage, renderPage, renderScreen } from './render.ts';
 import { parseOptions, parseReading, parseViewport } from './request.ts';
 import { buildState } from './state.ts';
 import type { Language } from './i18n/types.ts';
-import type { Reading } from './styles/types.ts';
-import type { ScreenState } from './types/display.ts';
+import type { Reading, ScreenState } from './types/display.ts';
 import type { PrometheusValues } from './types/prometheus.ts';
 import type { Radar } from './types/radar.ts';
 import type { Weather } from './types/weather.ts';
@@ -25,11 +24,6 @@ interface AppOptions {
 
 const READING_MAX_AGE_MS = 60 * 60 * 1000;
 const MAX_BODY_BYTES = 10 * 1024;
-
-const FONTS = new Map([700, 800].map((weight) => {
-  const name = `inter-${weight}.woff2`;
-  return [`/fonts/${name}`, readFileSync(new URL(`./fonts/${name}`, import.meta.url))];
-}));
 
 async function readBody(request: http.IncomingMessage): Promise<string> {
   let body = '';
@@ -83,7 +77,7 @@ export function createApp({ language, timeZone, getWeather, getSensors, getRadar
         response.writeHead(200, { 'Content-Type': 'image/png', 'Content-Length': png.length, 'Cache-Control': 'no-store' });
         return response.end(png);
       }
-      const font = FONTS.get(path ?? '');
+      const font = WEB_FONTS.get(path ?? '');
       if (request.method === 'GET' && font) {
         response.writeHead(200, { 'Content-Type': 'font/woff2', 'Cache-Control': 'public, max-age=31536000' });
         return response.end(font);

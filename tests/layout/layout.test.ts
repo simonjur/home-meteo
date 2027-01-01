@@ -37,7 +37,7 @@ describe.each([
     vi.useRealTimers();
   });
 
-  test.each(['modern', 'garni'].flatMap((style) => BOARDS.map((board, index) => ({ style, board, number: index + 1 }))))(
+  test.each(['tiles', 'poster', 'timetable'].flatMap((style) => BOARDS.map((board, index) => ({ style, board, number: index + 1 }))))(
     '$style $board', async ({ style, board, number }) => {
       const response = await fetch(`${address}/screen.png?style=${style}&board=${number}&${query}`);
       expect(response.status).toBe(200);

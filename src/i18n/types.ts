@@ -1,22 +1,30 @@
-// Texts shown on the display. They are in capitals; each style adjusts the case.
+export interface ClockParts {
+  time: string;
+  weekday: string;
+  weekdayShort: string;
+  date: string; // without the year
+}
+
+// Texts shown on the display.
 export interface Texts {
   locale: string; // for the name of the weekday
   decimalSeparator: string;
-  time: string;
   in: string;
   out: string;
   humidity: string;
   temperature: string;
-  temperatureShort: string;
   now: string;
   pressure: string;
-  history: string;
   forecast: string;
   today: string;
-  localRadar: string; // with capitals only where the names need them
+  localRadar: string;
   countryRadar: string;
   inAnHour: string;
-  rain: [string, string, string, string]; // light to storm
+  rainLevels: [string, string, string, string]; // light to storm
+  // Titles of the forecast columns
+  day: string;
+  night: string;
+  rain: string;
   sources: Record<Source, string>;
 }
 

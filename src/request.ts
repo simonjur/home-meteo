@@ -1,6 +1,6 @@
+import { DEFAULT_STYLE, isStyleName } from './styles.ts';
 import type { Language } from './i18n/types.ts';
-import type { Reading } from './styles/types.ts';
-import type { DisplayOptions, Viewport } from './types/display.ts';
+import type { DisplayOptions, Reading, Viewport } from './types/display.ts';
 
 // Reads and checks everything that clients send. Invalid options are ignored.
 
@@ -38,9 +38,10 @@ function parseNetwork(query: URLSearchParams): DisplayOptions['network'] {
 }
 
 export function parseOptions(query: URLSearchParams, language: Language): DisplayOptions {
+  const style = query.get('style');
   const rotate = query.get('rotate');
   return {
-    style: query.get('style') === 'modern' ? 'modern' : 'garni',
+    style: isStyleName(style) ? style : DEFAULT_STYLE,
     language,
     board: parseBoard(query),
     battery: parseBattery(query),

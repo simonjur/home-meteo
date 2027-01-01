@@ -1,5 +1,5 @@
 # Copy to meteo.conf and set the address of the computer that runs the server.
-URL='http://192.168.1.10:3000/screen.png?style=modern'
+URL='http://192.168.1.10:3000/screen.png?style=tiles'
 
 # Seconds between updates. 60 keeps the clock right, 300 saves battery.
 INTERVAL=60

@@ -1,15 +1,11 @@
 import { Resvg } from '@resvg/resvg-js';
-import { fileURLToPath } from 'node:url';
 import { crc32, deflateSync } from 'node:zlib';
+import { TTF_FILES } from './fonts.ts';
 import { renderScreen } from './render.ts';
 import type { DisplayOptions, ScreenState, Viewport } from './types/display.ts';
 
 // Full screen of the Kindle 11th generation.
 const KINDLE_SCREEN: Viewport = { width: 1072, height: 1448 };
-
-// The SVG renderer cannot read WOFF2, so it uses TTF copies of the web fonts.
-const FONT_FILES = [700, 800].map((weight) =>
-  fileURLToPath(new URL(`./fonts/inter-${weight}.ttf`, import.meta.url)));
 
 function chunk(type: string, data: Buffer): Buffer {
   const body = Buffer.concat([Buffer.from(type, 'latin1'), data]);
@@ -47,7 +43,7 @@ export function renderPng(state: ScreenState, viewport = KINDLE_SCREEN, options?
     .replace('width="100%" height="100%"', `width="${width}" height="${height}"`);
   const image = new Resvg(svg, {
     background: '#fff',
-    font: { loadSystemFonts: false, fontFiles: FONT_FILES, defaultFontFamily: 'Inter', sansSerifFamily: 'Inter' },
+    font: { loadSystemFonts: false, fontFiles: TTF_FILES, defaultFontFamily: 'Inter' },
   }).render();
   return encodeGrayscale(image.pixels, image.width, image.height);
 }
