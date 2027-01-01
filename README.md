@@ -184,7 +184,7 @@ npm run test:coverage
 npm run test:mutation -- --mutate src/app.ts
 ```
 
-- Coverage shows how much of the code the tests run. Open `coverage/index.html` to see it line by line.
+- Coverage shows how much of the code the tests run. Open `coverage/index.html` to see it line by line. Each run of the GitHub workflow shows the table on its page and keeps the report as the `coverage` artifact for 30 days.
 - Mutation tests ([Stryker](https://stryker-mutator.io)) make small changes to the code and check that a test fails for each. Open `reports/mutation.html` to see the changes that no test noticed. Without `--mutate` they check all files, which takes much longer.
 
 ### Fonts
