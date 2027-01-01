@@ -7,6 +7,7 @@ import type { Weather } from './types/weather.ts';
 interface Sources {
   now: Date;
   timeZone: string;
+  nextUpdate?: number | undefined;
   weather: Weather | null;
   sensors: Partial<PrometheusValues>;
   radar: Radar | null | undefined;
@@ -16,7 +17,7 @@ interface Sources {
 }
 
 // Each value uses the best available source: posted reading, Prometheus, online weather.
-export function buildState({ now, timeZone, weather: online, sensors, radar, indoor, outdoor }: Sources): ScreenState {
+export function buildState({ now, timeZone, nextUpdate, weather: online, sensors, radar, indoor, outdoor }: Sources): ScreenState {
   const weather: Partial<Weather> = online ?? {};
   let { pressure, history } = weather;
   if (sensors.pressure !== undefined) {
@@ -27,6 +28,7 @@ export function buildState({ now, timeZone, weather: online, sensors, radar, ind
   return {
     now,
     timeZone,
+    nextUpdate,
     indoor: indoor ?? {
       temperature: sensors.indoorTemperature,
       humidity: sensors.indoorHumidity,

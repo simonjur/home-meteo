@@ -1,17 +1,19 @@
 import http from 'node:http';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { createApp } from '../src/app.ts';
 import { startPrometheus } from '../src/prometheus.ts';
 import { startRadar } from '../src/radar.ts';
 import { startWeather } from '../src/weather.ts';
 
 // Checks which providers the configuration starts, without network and without listening.
+vi.mock('../src/app.ts', { spy: true });
 vi.mock('../src/prometheus.ts', { spy: true });
 vi.mock('../src/radar.ts', { spy: true });
 vi.mock('../src/weather.ts', { spy: true });
 
 beforeEach(() => {
   vi.resetModules();
-  for (const name of ['CITY', 'COUNTRY', 'LATITUDE', 'LONGITUDE', 'TZ', 'PORT', 'PROMETHEUS_URL', 'PROM_OUT_TEMPERATURE', 'PROM_AIR_PM1', 'PROM_AIR_PM2_5', 'PROM_AIR_PM10']) vi.stubEnv(name, undefined);
+  for (const name of ['CITY', 'COUNTRY', 'LATITUDE', 'LONGITUDE', 'TZ', 'PORT', 'PROMETHEUS_URL', 'PROM_OUT_TEMPERATURE', 'PROM_AIR_PM1', 'PROM_AIR_PM2_5', 'PROM_AIR_PM10', 'NIGHT_MODE', 'NIGHT_START', 'NIGHT_END', 'NIGHT_INTERVAL']) vi.stubEnv(name, undefined);
   vi.spyOn(process, 'loadEnvFile').mockImplementation(() => {});
   vi.spyOn(process, 'on').mockReturnValue(process);
   vi.spyOn(http.Server.prototype, 'listen').mockReturnThis();
@@ -47,4 +49,16 @@ test('passes the configuration on and has no radar outside Czechia', async () =>
   expect(startPrometheus).toHaveBeenCalledWith(expect.objectContaining({ url: 'http://prometheus', outdoorTemperature: 'out_t', dust: { pm1: 'a', pm25: 'b', pm10: 'c' } }));
   expect(startRadar).not.toHaveBeenCalled();
   expect(http.Server.prototype.listen).toHaveBeenCalledWith('8080', expect.any(Function));
+});
+
+test('reads the night mode', async () => {
+  await import('../src/server.ts');
+  expect(createApp).toHaveBeenLastCalledWith(expect.objectContaining({ night: undefined }));
+  vi.resetModules();
+  vi.stubEnv('NIGHT_MODE', 'on');
+  vi.stubEnv('NIGHT_START', '23:00');
+  vi.stubEnv('NIGHT_END', '5:30');
+  vi.stubEnv('NIGHT_INTERVAL', '15');
+  await import('../src/server.ts');
+  expect(createApp).toHaveBeenLastCalledWith(expect.objectContaining({ night: { start: 1380, end: 330, interval: 15 } }));
 });

@@ -2,7 +2,7 @@ import { clockParts } from '../i18n/index.ts';
 import { chart, fitValue, icon, label, split, value } from '../draw.ts';
 import { format } from '../numbers.ts';
 import { NEXT_HOURS } from '../weather.ts';
-import { gapOf, labelBaseline, metric, page, panels } from './panels.ts';
+import { ageNote, gapOf, labelBaseline, metric, page, panels } from './panels.ts';
 import type { Area } from '../draw.ts';
 import type { Panel } from './panels.ts';
 import type { ClockParts, Texts } from '../i18n/types.ts';
@@ -10,11 +10,24 @@ import type { Style } from '../styles.ts';
 import type { Maybe, Reading, ScreenState } from '../types/display.ts';
 import type { Condition } from '../types/weather.ts';
 
-function clockTile(style: Style, { time, weekdayShort, date }: ClockParts, { x, y, width, height, back }: Panel): string {
+// The time, in night mode smaller and with the age of the data below it. The share is that of the height.
+function bigClock(style: Style, time: string, { x, y, width, height }: Area, share: number, age: number | undefined, texts: Texts): string {
+  const isCentered = !style.hasTiles;
+  const digits = fitValue(style, time, '', height * share * (age === undefined ? 1 : 0.75), width);
+  const size = style.labelSize * 0.85;
+  const noteHeight = age === undefined ? 0 : size * style.capHeight + height * 0.11;
+  const baseline = y + (height + digits - noteHeight) / 2;
+  const left = isCentered ? x + width / 2 : x;
+  return value(style, time, '', isCentered ? left : left - 4, baseline, digits, width, { anchor: isCentered ? 'middle' : 'start' })
+    + (age === undefined ? '' : ageNote(style, age, texts, {
+      x: left, middle: baseline + noteHeight - (size * style.capHeight) / 2, size, max: width, anchor: isCentered ? 'middle' : 'start', hasName: true,
+    }));
+}
+
+function clockTile(style: Style, { time, weekdayShort, date }: ClockParts, { x, y, width, height, back }: Panel, age: number | undefined, texts: Texts): string {
   const right = x + width;
   const middle = y + height / 2;
-  const digits = fitValue(style, time, '', height * 0.62, width * 0.68);
-  return back + value(style, time, '', x - 4, middle + digits / 2, digits, width * 0.68)
+  return back + bigClock(style, time, { x, y, width: width * 0.68, height }, 0.62, age, texts)
     + label(style, weekdayShort, right, middle - 6, height * 0.3, { anchor: 'end', isStrong: true, max: width * 0.27 })
     + label(style, date, right, middle + height * 0.28, height * 0.23, { anchor: 'end', max: width * 0.27 });
 }
@@ -90,7 +103,7 @@ export function weatherBoard(state: ScreenState, width: number, height: number, 
     const [nowPanel, nextPanel] = isWide ? panels(style, rows[0]!, 'columns', [2, 1, 1]).slice(1) : panels(style, rows[2]!, 'columns', [1, 1]);
     const [pressurePanel] = panels(style, rows.at(-1)!, 'rows', [1]);
     return [
-      clockTile(style, clock, clockPanel!),
+      clockTile(style, clock, clockPanel!, state.age, texts),
       climate(style, texts.out, outdoor, indoor, outside!, texts),
       climate(style, texts.in, indoor, outdoor, inside!, texts),
       sky(style, texts.now, weather.now, nowPanel!),
@@ -102,12 +115,11 @@ export function weatherBoard(state: ScreenState, width: number, height: number, 
   const { header, area } = page(style, clock.weekday, clock.date, width, height);
   const [left, right] = isWide ? panels(style, area, 'columns', [1.75, 1]) : [area, undefined];
   const rows = panels(style, left!, 'rows', right ? [1, 1, 1] : [165, 165, 165, 190]);
-  const digits = fitValue(style, clock.time, '', rows[0]!.height * 0.8, left!.width);
   const [skies, pressureArea] = right ? panels(style, right, 'rows', [1, 1.7]) : split(rows[3]!, 'columns', [1.4, 1], 16);
   const [nowArea, nextArea] = panels({ ...style, lineWidth: 0 }, skies!, 'columns', [1, 1]);
   return [
     header + (right?.back ?? ''),
-    value(style, clock.time, '', left!.x + left!.width / 2, rows[0]!.y + (rows[0]!.height + digits) / 2, digits, left!.width, { anchor: 'middle' }),
+    bigClock(style, clock.time, { ...rows[0]!, x: left!.x, width: left!.width }, 0.8, state.age, texts),
     climate(style, texts.out, outdoor, indoor, rows[1]!, texts),
     climate(style, texts.in, indoor, outdoor, rows[2]!, texts),
     (rows[3]?.back ?? '') + sky(style, texts.now, weather.now, nowArea!),

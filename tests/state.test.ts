@@ -6,7 +6,8 @@ const none = { now: new Date(), timeZone: 'UTC', weather: null, sensors: {}, rad
 const posted = { temperature: 1, humidity: 2 };
 
 test('prefers posted readings, then Prometheus, then the online weather', () => {
-  const online = buildState({ ...none, weather });
+  const online = buildState({ ...none, weather, nextUpdate: 5 });
+  expect(online.nextUpdate).toBe(5);
   expect(online.outdoor).toEqual({ temperature: 22.4, humidity: 71 });
   expect(online.outdoorSource).toBe('online');
   expect(online.indoor).toEqual({}); // there is no online source for indoor values

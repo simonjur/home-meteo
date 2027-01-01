@@ -3,7 +3,7 @@ import { textWidth } from '../fonts.ts';
 import { clockParts } from '../i18n/index.ts';
 import { toImagePoint } from '../radar.ts';
 import { label, rect, split } from '../draw.ts';
-import { gapOf, page, panels, titleClock } from './panels.ts';
+import { clockPage, gapOf, panels } from './panels.ts';
 import type { Area } from '../draw.ts';
 import type { Texts } from '../i18n/types.ts';
 import type { Style } from '../styles.ts';
@@ -103,7 +103,7 @@ function radarBoard(region: Region, title: string, state: ScreenState, width: nu
   const { radar, weather, timeZone } = state;
   const isWide = width > 600;
   const isBar = style.title === 'bar'; // maps from edge to edge with a label in the corner
-  const { header, area } = page(style, title, titleClock(style, state, texts), width, height);
+  const { header, area } = clockPage(style, title, state, texts, width, height);
   const available = area.height - LEGEND_HEIGHT;
   // Two maps side by side may not fill the height. They are then centered with the legend.
   const mapWidth = isBar ? width / 2 : (area.width - gapOf(style)) / 2 - (style.hasTiles ? 20 : 0);

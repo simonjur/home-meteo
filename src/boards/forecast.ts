@@ -1,7 +1,7 @@
 import { clockParts } from '../i18n/index.ts';
 import { fitValue, icon, label, rect, split, value, valueWidth } from '../draw.ts';
 import { format, isNumber } from '../numbers.ts';
-import { gapOf, page, panels, titleClock } from './panels.ts';
+import { clockPage, gapOf, panels } from './panels.ts';
 import type { Panel } from './panels.ts';
 import type { Texts } from '../i18n/types.ts';
 import type { Style } from '../styles.ts';
@@ -83,7 +83,7 @@ function dayRow(style: Style, day: DayTexts, { x, y, width, height }: Panel): st
 }
 
 export function forecastBoard(state: ScreenState, width: number, height: number, style: Style, texts: Texts): string[] {
-  const { header, area } = page(style, texts.forecast, titleClock(style, state, texts), width, height);
+  const { header, area } = clockPage(style, texts.forecast, state, texts, width, height);
   const coming = (state.weather.days ?? []).filter(({ start }) => start + DAY_MS > state.now.getTime());
   const days = Array.from({ length: 5 }, (_, index): DayTexts | undefined => {
     const day = coming[index];

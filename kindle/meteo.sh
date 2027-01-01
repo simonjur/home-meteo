@@ -4,6 +4,8 @@
 
 DIR=$(cd "$(dirname "$0")" && pwd)
 IMAGE=/tmp/meteo.png
+AGE_IMAGE=/tmp/meteo-age.png
+HEADERS=/tmp/meteo.headers
 PID_FILE=/tmp/meteo.pid
 LOG=/tmp/meteo.log
 TOUCH_PROGRAM=/tmp/meteo-touch # /mnt/us may not allow running programs
@@ -20,6 +22,8 @@ HOLD_TO_EXIT=5000 # milliseconds
 
 board= # number of the shown board, empty without touch
 touch_pid=
+next_update=0 # seconds between updates in night mode, set by the server, otherwise 0
+updated_at=0
 if [ ! -f "$DIR/meteo.conf" ]; then
   echo "Missing $DIR/meteo.conf, create it from meteo.conf.example" >&2
   exit 1
@@ -49,6 +53,21 @@ show() {
   else
     eips -g "$IMAGE"
   fi
+}
+
+# Draws the age of the data over the shown image. $1, $2: its place in pixels
+show_age() {
+  FBINK=$(find_fbink)
+  if [ -n "$FBINK" ]; then
+    "$FBINK" -q -g file="$AGE_IMAGE",x="$1",y="$2"
+  else
+    eips -g "$AGE_IMAGE" -x "$1" -y "$2"
+  fi
+}
+
+# Value of a header in the last answer of the server.
+header() {
+  tr -d '\r' <"$HEADERS" | awk -v name="$1:" 'tolower($1) == tolower(name) { print $2, $3 }'
 }
 
 is_number() {
@@ -93,13 +112,34 @@ image_url() {
 
 # Downloads to a temporary file, so a failed download never replaces a good image.
 update() {
-  if curl -sSf -m 20 -o "$IMAGE.new" "$(image_url)"; then
+  if curl -sSf -m 20 -D "$HEADERS" -o "$IMAGE.new" "$(image_url)"; then
     mv "$IMAGE.new" "$IMAGE"
     show "$1"
+    updated_at=$(date +%s)
+    next_update=$(header X-Next-Update)
+    next_update=${next_update% }
+    is_number "$next_update" || next_update=0
   else
     echo "$(date) download failed: $URL" >&2
     return 1
   fi
+}
+
+# In night mode: only shows how many minutes ago the last update was.
+update_age() {
+  age=$((($(date +%s) - updated_at + 30) / 60))
+  url=$(image_url | sed 's|/screen\.png|/age.png|')
+  if curl -sSf -m 20 -D "$HEADERS" -o "$AGE_IMAGE" "$url&age=$age"; then
+    position=$(header X-Position)
+    if is_number "${position% *}" && is_number "${position#* }"; then show_age "${position% *}" "${position#* }"; fi
+  else
+    echo "$(date) download failed: $url" >&2
+  fi
+}
+
+# The 30 seconds allow for an update that came a little late.
+is_update_due() {
+  [ $(($(date +%s) - updated_at + 30)) -ge "$next_update" ]
 }
 
 keep_awake() {
@@ -197,12 +237,17 @@ run_loop() {
     if [ -n "$board" ] && [ "$board" -ne 1 ] && [ $(($(date +%s) - touched_at)) -ge "$RETURN_AFTER" ]; then
       board=1
       count=0
+      next_update=0
     fi
-    if [ $((count % FULL_REFRESH_EVERY)) -eq 0 ]; then update full; else update partial; fi
-    count=$((count + 1))
+    if is_update_due; then
+      if [ $((count % FULL_REFRESH_EVERY)) -eq 0 ]; then update full; else update partial; fi
+      count=$((count + 1))
+    else
+      update_age
+    fi
     # Wake just after the start of the next interval, so the clock is not late.
     # A new board flashes the whole screen, because nearly everything changes.
-    if wait_for_touch $((INTERVAL - $(date +%s) % INTERVAL + 1)); then count=0; fi
+    if wait_for_touch $((INTERVAL - $(date +%s) % INTERVAL + 1)); then count=0; next_update=0; fi
   done
 }
 

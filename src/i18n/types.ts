@@ -21,6 +21,8 @@ export interface Texts {
   countryRadar: string;
   inAnHour: string;
   airQuality: string;
+  nightMode: string;
+  updated: [string, string]; // before and after the number
   rainLevels: [string, string, string, string]; // light to storm
   // Titles of the forecast columns
   day: string;

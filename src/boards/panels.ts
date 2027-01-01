@@ -1,5 +1,6 @@
 import { clockParts } from '../i18n/index.ts';
-import { chart, fitValue, label, rect, split, tile, value } from '../draw.ts';
+import { chart, fitValue, icon, label, rect, split, tile, value } from '../draw.ts';
+import { textWidth } from '../fonts.ts';
 import type { Area } from '../draw.ts';
 import type { Texts } from '../i18n/types.ts';
 import type { Style } from '../styles.ts';
@@ -14,18 +15,52 @@ export interface Page {
 
 export const gapOf = (style: Style) => (style.hasTiles ? 12 : 24);
 
-// A note is a small text after the title.
-export function page(style: Style, title: string, right: string, width: number, height: number, note = ''): Page {
+interface AgePlace {
+  x: number; // left, middle or right side, depending on the anchor
+  middle: number;
+  size: number;
+  anchor: 'start' | 'middle' | 'end';
+  max?: number; // longer texts get smaller
+  hasName?: boolean; // also says that this is the night mode
+  isDark?: boolean;
+}
+
+// Moon and the minutes since the last update. The page counts them in the element with the class
+// "age" by itself, and the Kindle script replaces only the data-area.
+export function ageNote(style: Style, age: number, texts: Texts, { x, middle, anchor, max = Infinity, hasName = false, isDark = false, ...place }: AgePlace): string {
+  const before = (hasName ? `${texts.nightMode}, ` : '') + texts.updated[0];
+  const after = texts.updated[1];
+  const moon = 1.3; // width in multiples of the font size
+  const widest = moon + textWidth(`${before}00${after}`, 1, style.family, style.valueWeight);
+  const size = Math.min(place.size, max / widest);
+  const width = widest * size;
+  const left = x - { start: 0, middle: width / 2, end: width }[anchor];
+  const isEnd = anchor === 'end';
+  const area = [left - 2, middle - size * 0.65, width + 4, size * 1.3].map((number) => number.toFixed(1)).join(' ');
+  return `<g data-area="${area}">${icon(style, 'moon', left - size * 0.25, middle - size * 0.75, size * 1.5, isDark)}`
+    + `${label(style, `${before}<tspan class="age">${age}</tspan>${after}`, isEnd ? x : left + moon * size, middle + (size * style.capHeight) / 2, size,
+      { isStrong: true, ink: isDark ? '#fff' : '#000', anchor: isEnd ? 'end' : 'start' })}</g>`;
+}
+
+// A note is a small text after the title. In night mode the age of the data is below the text on the right.
+export function page(style: Style, title: string, right: string, width: number, height: number, note = '', night?: { age: number; texts: Texts }): Page {
   const { top, baseline, size, back, ink, side } = {
     tile: { top: 82, baseline: 52, size: 30, back: tile({ x: 12, y: 12, width: width - 24, height: 58 }), ink: '#000', side: 30 },
     bar: { top: 64, baseline: 44, size: 34, back: rect({ x: 0, y: 0, width, height: 64 }, '#000'), ink: '#fff', side: 20 },
     line: { top: 67, baseline: 46, size: 46, back: rect({ x: 20, y: 60, width: width - 40, height: 7 }, '#000'), ink: '#000', side: 20 },
   }[style.title];
   const margin = style.hasTiles ? 12 : 20;
+  const nightClock = ({ age, texts }: { age: number; texts: Texts }) => {
+    const [clockSize, ageSize, gap] = [size * 0.72, style.labelSize * 0.62, 8];
+    const [clockHeight, ageHeight] = [clockSize * style.capHeight, ageSize * style.capHeight];
+    const start = baseline - (size * style.capHeight + clockHeight + gap + ageHeight) / 2; // centered like the title
+    return label(style, right, width - side, start + clockHeight, clockSize, { ink, isStrong: true, anchor: 'end' })
+      + ageNote(style, age, texts, { x: width - side, middle: start + clockHeight + gap + ageHeight / 2, size: ageSize, anchor: 'end', isDark: ink === '#fff' });
+  };
   return {
     header: back
       + label(style, title, side, baseline, size, { ink, isStrong: true, note })
-      + label(style, right, width - side, baseline, size, { ink, isStrong: true, anchor: 'end' }),
+      + (night ? nightClock(night) : label(style, right, width - side, baseline, size, { ink, isStrong: true, anchor: 'end' })),
     area: { x: margin, y: top, width: width - 2 * margin, height: height - top },
   };
 }
@@ -79,8 +114,8 @@ export function metric(style: Style, { name, content, unit, decimals, history }:
     + chart(style, history, chartArea, { unit, decimals, separator: texts.decimalSeparator, now: texts.now.toLowerCase() });
 }
 
-// Text on the right side of the title.
-export function titleClock(style: Style, { now, timeZone }: ScreenState, texts: Texts): string {
+// Page with the clock on the right side of the title.
+export function clockPage(style: Style, title: string, { now, timeZone, age }: ScreenState, texts: Texts, width: number, height: number, note = ''): Page {
   const { time, weekdayShort } = clockParts(now, timeZone, texts);
-  return style.hasTiles ? `${weekdayShort} ${time}` : time;
+  return page(style, title, style.hasTiles ? `${weekdayShort} ${time}` : time, width, height, note, age === undefined ? undefined : { age, texts });
 }

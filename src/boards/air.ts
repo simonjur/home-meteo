@@ -2,7 +2,7 @@ import { fitValue, label, rect, split, value } from '../draw.ts';
 import { clockParts } from '../i18n/index.ts';
 import { format, isNumber } from '../numbers.ts';
 import { DUST_POINTS, DUST_STEP, dustEnd } from '../prometheus.ts';
-import { gapOf, labelBaseline, page, panels, titleClock } from './panels.ts';
+import { clockPage, gapOf, labelBaseline, panels } from './panels.ts';
 import type { Area } from '../draw.ts';
 import type { Panel } from './panels.ts';
 import type { Texts } from '../i18n/types.ts';
@@ -105,7 +105,7 @@ function barChart(style: Style, name: string, { history }: Dust, scale: number, 
 export function airBoard(state: ScreenState, width: number, height: number, style: Style, texts: Texts): string[] {
   const none: Dust = { value: undefined, history: [] };
   const air = NAMES.map(([key]) => state.air?.[key] ?? none);
-  const { header, area } = page(style, texts.airQuality, titleClock(style, state, texts), width, height, 'µg/m³');
+  const { header, area } = clockPage(style, texts.airQuality, state, texts, width, height, 'µg/m³');
   // In portrait the values are above the charts, in landscape each one is next to its chart.
   const isWide = width > 600;
   const [valueArea, chartArea] = split(area, isWide ? 'columns' : 'rows', isWide ? [1, 2.4] : [1, 2.7], gapOf(style));

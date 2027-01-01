@@ -5,9 +5,9 @@ const options = (query: string) => parseOptions(new URLSearchParams(query), 'en'
 const viewport = (query: string) => parseViewport(new URLSearchParams(query));
 
 test('reads all options', () => {
-  expect(options('style=poster&rotate=270&board=-2&battery=82&charging=1&ip=192.168.1.20&wifi=0')).toEqual({
+  expect(options('style=poster&rotate=270&board=-2&battery=82&charging=1&ip=192.168.1.20&wifi=0&age=7')).toEqual({
     style: 'poster', rotation: 270, language: 'en', board: -2,
-    battery: { level: 82, charging: true }, network: { ip: '192.168.1.20', wifi: 0 },
+    battery: { level: 82, charging: true }, network: { ip: '192.168.1.20', wifi: 0 }, age: 7,
   });
 });
 
@@ -15,6 +15,7 @@ test.each([
   '', 'style=other&rotate=45', 'style=modern', 'style=toString', 'style=', 'board=abc', 'board=1.5', 'board=12345678', 'board=',
   'battery=', 'battery=101', 'battery=-1', 'battery=abc', 'charging=1',
   'wifi=101', 'wifi=x', 'ip=', 'ip=1.2.3', 'ip=<script>', 'ip=x1.2.3.4', 'ip=1.2.3.4<b>', 'ip=1.2.3.4%0A',
+  'age=', 'age=-1', 'age=1.5', 'age=1000', 'age=<b>',
 ])('ignores invalid options: %s', (query) => {
   expect(options(query)).toEqual({ style: 'tiles', rotation: 0, language: 'en' });
 });
@@ -22,6 +23,7 @@ test.each([
 test('reads partial device status, both rotations and the limits', () => {
   expect(options('rotate=90').rotation).toBe(90);
   expect(options('board=12').board).toBe(12);
+  expect(options('age=10').age).toBe(10);
   expect(options('battery=100&charging=0').battery).toEqual({ level: 100, charging: false });
   expect(options('ip=192.168.1.20').network).toEqual({ ip: '192.168.1.20', wifi: undefined });
   expect(options('wifi=100').network).toEqual({ ip: undefined, wifi: 100 });

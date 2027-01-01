@@ -1,5 +1,6 @@
 import { createApp } from './app.ts';
 import { parseLanguage } from './i18n/index.ts';
+import { parseNight } from './night.ts';
 import { startPrometheus } from './prometheus.ts';
 import { startRadar } from './radar.ts';
 import { startWeather } from './weather.ts';
@@ -22,6 +23,7 @@ const timeZone = env.TZ || 'Europe/Prague';
 const server = createApp({
   language: parseLanguage(env.LANGUAGE),
   timeZone,
+  night: parseNight({ mode: env.NIGHT_MODE, start: env.NIGHT_START, end: env.NIGHT_END, interval: env.NIGHT_INTERVAL }),
   getWeather: startWeather({
     provider: openMeteo,
     city: env.CITY || 'Litomyšl',

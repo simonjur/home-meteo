@@ -16,6 +16,8 @@ export const cs: Texts = {
   countryRadar: 'Radar: Celé Česko',
   inAnHour: 'Za hodinu',
   airQuality: 'Kvalita ovzduší',
+  nightMode: 'Noční režim',
+  updated: ['obnoveno před ', ' min'],
   rainLevels: ['Slabý', 'Střední', 'Silný', 'Bouřka'],
   day: 'Den',
   night: 'Noc',

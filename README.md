@@ -56,6 +56,9 @@ Then open `http://<server-ip>:3000/` on the Kindle. Without Docker: `npm start`,
 | `CITY`, `COUNTRY` | Location for online weather from [Open-Meteo](https://open-meteo.com/), default `Litomyšl`, `CZ` (two-letter country code) |
 | `LATITUDE`, `LONGITUDE` | Optional exact location, used instead of the city |
 | `TZ` | Time zone of the clock, default `Europe/Prague` |
+| `NIGHT_MODE` | `on` for [night mode](#night-mode), default `off` |
+| `NIGHT_START`, `NIGHT_END` | Times at which the night begins and ends, default `22:00` and `6:00`. The same time twice means always |
+| `NIGHT_INTERVAL` | Minutes between updates at night, 1 to 60, default `10` |
 | `LANGUAGE` | Language of the display: `en` (default) or `cs` (Czech) |
 | `PORT` | Listening port, default `3000`. With Docker Compose, the port on the host |
 | `PROMETHEUS_URL` | Optional Prometheus server without login, for example `http://192.168.1.10:9090` |
@@ -89,6 +92,12 @@ The radar shows only rain that reaches the ground, and says so if there is no im
 
 Click or tap the right half of the page for the next board and the left half for the previous one. `?board=2` opens a board directly.
 
+### Night mode
+
+With `NIGHT_MODE=on` the display loads new data only every 10 minutes at night. The clock stays at the time of the last update, too. A moon and the minutes since then are below the time, which is smaller at night; on the other boards they are in the title. Only this text changes every minute, and the page does not flash to clear ghosting. A click or tap still shows another board at once, with new data.
+
+The server tells the web page and the Kindle script when to update, so the settings are only in its `.env`. A Kindle script installed before this was added has to be installed again.
+
 ### Landscape
 
 The layout switches to two columns when the browser window is wider than it is tall. If the Kindle browser stays in portrait when you turn the device, rotate the page itself:
@@ -106,10 +115,13 @@ The layout switches to two columns when the browser window is wider than it is t
 | `rotate` | `90` or `270` for landscape content |
 | `board` | `1` to `6`, also draws the dots. Without it, the weather board without dots |
 | `w`, `h` | Image size in pixels, 100 to 4000 each |
+| `age` | Minutes since the last update, shown in night mode, default `0` |
 | `battery`, `charging` | Battery level in percent, and `1` while charging. The Kindle script adds them by itself |
 | `ip`, `wifi` | IP address and Wi-Fi signal in percent, shown in the bottom line; the signal is drawn as bars. Also added by the Kindle script |
 
 For example: `http://<server-ip>:3000/screen.png?style=tiles&rotate=90`
+
+In night mode the header `X-Next-Update` has the seconds until the next update. `/age.png` takes the same parameters and returns only the text with the minutes; its place in the whole image, x and y in pixels, is in the header `X-Position`.
 
 ### Example addresses
 
