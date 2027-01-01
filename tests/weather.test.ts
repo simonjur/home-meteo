@@ -28,8 +28,9 @@ test('picks history, min/max and forecast around the current hour', () => {
       time: hours.map((h) => start + h * 3600),
       temperature_2m: hours,
       surface_pressure: hours.map((h) => 1000 + h),
-      weather_code: hours.map((h) => (h === 42 ? 61 : 3)),
+      weather_code: hours.map((h) => (h === 32 ? 61 : 3)),
       relative_humidity_2m: hours,
+      is_day: hours.map(() => 1),
     },
     daily: {
       time: [start, start + 86400], weather_code: [0, 71], temperature_2m_min: [-3, -5], temperature_2m_max: [4, 1],
@@ -59,6 +60,7 @@ function forecast(temperature: number, code = 3, isDay = 1) {
       relative_humidity_2m: hours.map(() => 50),
       surface_pressure: hours.map(() => 1000),
       weather_code: hours.map(() => 3),
+      is_day: hours.map(() => 1),
     },
     daily: { time: [], weather_code: [], temperature_2m_min: [], temperature_2m_max: [], precipitation_sum: [], precipitation_probability_max: [] },
   };
@@ -72,6 +74,14 @@ test.each([
   [51, 1, 'rain'], [61, 1, 'rain'], [80, 1, 'rain'], [71, 1, 'snow'], [77, 1, 'snow'], [86, 1, 'snow'], [95, 1, 'storm'], [99, 0, 'storm'],
 ])('shows weather code %i with is_day=%i as %s', (code, isDay, condition) => {
   expect(parseForecast(forecast(5, code, isDay)).now).toBe(condition);
+});
+
+test.each([[1, 0, 'moon'], [0, 1, 'sun']])('with is_day=%i now and %i in 2 hours the forecast shows the %s', (isDay, isDayLater, condition) => {
+  const data = forecast(5, 0, isDay);
+  const later = data.hourly.time.indexOf(NOW / 1000 + 2 * HOUR);
+  data.hourly.weather_code[later] = 0;
+  data.hourly.is_day = data.hourly.is_day.map((_, index) => (index === later ? isDayLater : isDay));
+  expect(parseForecast(data).next).toBe(condition);
 });
 
 test('finds the city once and updates the weather every 10 minutes', async () => {

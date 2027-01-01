@@ -71,9 +71,9 @@ Options can be combined, for example `?style=modern&rotate=90`.
 There are four boards; the dots at the bottom show the active one:
 
 1. Weather
-2. Outdoor details: source of the values, 24 hour minimum and maximum, temperature and humidity charts
+2. Outdoor details: source of the values, 24 hour minimum and maximum, temperature, humidity and pressure charts
 3. Forecast for 5 days
-4. Rain radar of Czechia, now and in one hour, with a ring at your location. Shown only if `COUNTRY` is `CZ`
+4. Rain radar of the area around Litomyšl, now and in one hour, with a ring at your location. Shown only if `COUNTRY` is `CZ`
 
 The radar shows only rain that reaches the ground, and says so if there is no image from the last 20 minutes. Its data comes from the [Czech Hydrometeorological Institute](https://opendata.chmi.cz) (ČHMÚ) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); the border is from [Natural Earth](https://www.naturalearthdata.com).
 

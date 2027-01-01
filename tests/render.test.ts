@@ -98,6 +98,11 @@ test.each(['garni', 'modern'] as const)('%s style draws all boards with and with
     }
   }
   expect(render(full, 3)).toContain('2.4 mm');
+  const withPressure = { ...full, weather: { ...full.weather, history: [1001, null, 1004, 1005] } };
+  expect(render(withPressure, 2)).toMatch(/Pressure \(hPa\)|PRESSURE \(hPa\)/);
+  expect(render(withPressure, 2)).toContain('>1003</text>');
+  expect(render(withPressure, 1)).toContain('>1003</text>');
+  expect(render(withPressure, 1)).toMatch(/<path d="M[\d.]+ [\d.]+h0\.1M/); // a value without neighbours is a dot
   expect(render({ ...full, outdoorSource: 'prometheus' }, 2)).toContain('agdatasmart.com');
   expect(render({ ...full, outdoorSource: 'online' }, 2)).toContain('open-meteo.com');
   // Boards repeat in both directions, so the device does not need to know their number.

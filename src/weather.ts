@@ -17,6 +17,7 @@ interface Forecast {
     relative_humidity_2m: (number | null)[];
     surface_pressure: (number | null)[];
     weather_code: (number | null)[];
+    is_day: (number | null)[];
   };
   daily: {
     time: number[];
@@ -35,6 +36,8 @@ interface WeatherOptions {
   latitude?: string | undefined;
   longitude?: string | undefined;
 }
+
+export const NEXT_HOURS = 2; // how far ahead the forecast icon of the weather board looks
 
 const HOUR = 3600;
 const REFRESH_MS = 10 * 60 * 1000;
@@ -74,7 +77,7 @@ export function parseForecast(data: Forecast): Weather {
 
   const lastHours = (series: (number | null)[]) => series.slice(Math.max(0, nowIndex - 24), nowIndex + 1);
 
-  const later = current.time + 12 * HOUR;
+  const later = current.time + NEXT_HOURS * HOUR;
   return {
     temperature: current.temperature_2m,
     humidity: current.relative_humidity_2m,
@@ -83,8 +86,7 @@ export function parseForecast(data: Forecast): Weather {
     min: Math.min(...lastDay),
     max: Math.max(...lastDay),
     now: conditionFromCode(current.weather_code, current.is_day === 1),
-    // The forecast icon always uses the daytime variant, like the original station.
-    next: conditionFromCode(at(hourly.weather_code, later), true),
+    next: conditionFromCode(at(hourly.weather_code, later), at(hourly.is_day, later) === 1),
     temperatureHistory: lastHours(hourly.temperature_2m),
     humidityHistory: lastHours(hourly.relative_humidity_2m),
     days: daily.time.map((time, index) => ({
@@ -129,7 +131,7 @@ export function startWeather({ city, country, timeZone, latitude, longitude }: W
         latitude: String(location.latitude),
         longitude: String(location.longitude),
         current: 'temperature_2m,relative_humidity_2m,surface_pressure,weather_code,is_day',
-        hourly: 'temperature_2m,relative_humidity_2m,surface_pressure,weather_code',
+        hourly: 'temperature_2m,relative_humidity_2m,surface_pressure,weather_code,is_day',
         daily: 'weather_code,temperature_2m_min,temperature_2m_max,precipitation_sum,precipitation_probability_max',
         timezone: timeZone, // for the start of the days; times are still in UTC
         past_days: '1',

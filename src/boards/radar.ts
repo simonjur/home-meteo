@@ -9,12 +9,14 @@ import type { ScreenState } from '../types/display.ts';
 import type { RadarImage } from '../types/radar.ts';
 
 const RAIN_COLORS = ['#ccc', '#999', '#555', '#000'];
-// Part of the radar image with Czechia. The height of the part follows the free space.
-const MAP = { left: 49, width: 504, middle: 270, minHeight: 300, maxHeight: 376 };
+// Part of the radar image with Litomyšl in the middle. The height of the part follows the free space.
+const MAP = { left: 281, width: 160, middle: 262, minHeight: 96, maxHeight: 119 };
+// The cities are close together, so the side and height of each label are chosen to avoid the others.
 const CITIES = [
-  { name: 'Praha', latitude: 50.08, longitude: 14.42, anchor: 'start' },
-  { name: 'Brno', latitude: 49.2, longitude: 16.61, anchor: 'start' },
-  { name: 'Ostrava', latitude: 49.83, longitude: 18.26, anchor: 'end' },
+  { name: 'Pardubice', latitude: 50.04, longitude: 15.78, side: -1, lift: 0 },
+  { name: 'Vysoké Mýto', latitude: 49.953, longitude: 16.162, side: 1, lift: 11 },
+  { name: 'Litomyšl', latitude: 49.87, longitude: 16.31, side: -1, lift: -3 },
+  { name: 'Svitavy', latitude: 49.756, longitude: 16.468, side: 1, lift: 0 },
 ] as const;
 
 // Fits into the given area and is centered in it horizontally.
@@ -26,26 +28,30 @@ function radarMap(image: RadarImage | undefined, location: { latitude: number; l
   const height = mapHeight * scale;
   const toPoint = (latitude: number, longitude: number) => {
     const point = toImagePoint(latitude, longitude);
-    return { x: ((point.x - MAP.left) * scale).toFixed(1), y: ((point.y - top) * scale).toFixed(1) };
+    return { x: (point.x - MAP.left) * scale, y: (point.y - top) * scale };
   };
 
   const rain = (image ?? []).map((path, level) => `<path d="${path}" fill="${RAIN_COLORS[level]}"/>`).join('');
   // The white line below keeps the border readable on dark rain.
   const border = [['#fff', 6], ['#000', 2.5]].map(([color, thickness]) =>
     `<path d="${CZECHIA}" fill="none" stroke="${color}" stroke-width="${Number(thickness) / scale}" stroke-linejoin="round"/>`).join('');
-  const cities = CITIES.map(({ name, latitude, longitude, anchor }) => {
+  const home = location && toPoint(location.latitude, location.longitude);
+  const places = CITIES.map(({ name, latitude, longitude, side, lift }) => {
     const { x, y } = toPoint(latitude, longitude);
-    const label = translate(anchor === 'start' ? 8 : -8, 5.5, text(name, 0, 0, 16, anchor));
-    return `<g transform="translate(${x} ${y})"><g stroke="#fff" stroke-width="5" stroke-linejoin="round">${label}</g>${label}<circle r="4"/></g>`;
-  }).join('');
-  let home = '';
-  if (location) {
-    const { x, y } = toPoint(location.latitude, location.longitude);
-    home = `<circle cx="${x}" cy="${y}" r="9" fill="#fff" stroke="#000" stroke-width="4"/>`;
-  }
+    const isHome = home && Math.hypot(home.x - x, home.y - y) < 9; // the ring covers the point and needs more room
+    const distance = lift > 8 ? -4 : isHome ? 16 : 8; // a label above its point starts at the point
+    return {
+      label: translate(x + side * distance, y + 5.5 - lift, text(name, 0, 0, 16, side === 1 ? 'start' : 'end')),
+      point: `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4"/>`,
+    };
+  });
+  const labels = places.map(({ label }) => label).join('');
+  // White outlines are below all labels and points, so they do not cover the neighbours.
+  const cities = `<g stroke="#fff" stroke-width="5" stroke-linejoin="round">${labels}</g>${labels}${places.map(({ point }) => point).join('')}`;
+  const ring = home ? `<circle cx="${home.x.toFixed(1)}" cy="${home.y.toFixed(1)}" r="9" fill="#fff" stroke="#000" stroke-width="4"/>` : '';
 
   const content = `<g transform="scale(${scale.toFixed(4)}) translate(${-MAP.left} ${-top})">${rain}${border}</g>`
-    + (image ? cities + home : text(noData, width / 2, height / 2 + 10, 32, 'middle'));
+    + (image ? cities + ring : text(noData, width / 2, height / 2 + 10, 32, 'middle'));
   return translate((areaWidth - width) / 2, 0,
     `<svg width="${width.toFixed(1)}" height="${height.toFixed(1)}">${content}</svg>`
     + `<rect width="${width.toFixed(1)}" height="${height.toFixed(1)}" fill="none" stroke="#000" stroke-width="2.5"/>`);
