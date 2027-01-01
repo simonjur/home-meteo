@@ -113,7 +113,8 @@ async function findCity(city: string, country: string): Promise<Coordinates> {
   const [match] = results;
   if (!match) throw new Error(`city "${city}" not found in country "${country}"`);
   const { name, latitude, longitude } = match;
-  console.log(`Weather location: ${name}, ${country} (${latitude}, ${longitude})`);
+  const place = `${name}, ${country} (${latitude}, ${longitude})`;
+  console.log(`Weather location: ${place.replace(/[\r\n]+/g, ' ')}`); // a name from outside must not add lines to the log
   return { latitude, longitude };
 }
 
@@ -147,6 +148,6 @@ export function startWeather({ city, country, timeZone, latitude, longitude }: W
     setTimeout(refresh, delay).unref();
   }
 
-  refresh();
+  void refresh(); // handles its own errors
   return () => (Date.now() - fetchedAt < MAX_AGE_MS ? latest : null);
 }

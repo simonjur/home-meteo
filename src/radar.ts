@@ -159,6 +159,6 @@ export function startRadar(): () => Radar | null {
     setTimeout(refresh, isCurrent ? newest + STEP_MS + PUBLISH_DELAY_MS - Date.now() : RETRY_MS).unref();
   }
 
-  refresh();
+  void refresh(); // handles its own errors
   return () => (latest && Date.now() - latest.time < MAX_AGE_MS ? latest : null);
 }

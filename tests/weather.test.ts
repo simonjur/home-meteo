@@ -34,7 +34,7 @@ test('picks history, min/max and forecast around the current hour', () => {
     },
     daily: {
       time: [start, start + 86400], weather_code: [0, 71], temperature_2m_min: [-3, -5], temperature_2m_max: [4, 1],
-      precipitation_sum: [0, 2.4], precipitation_probability_max: [0, null],
+      precipitation_sum: [0, 2.4], precipitation_probability_max: [35, null],
     },
   });
   expect(result.history).toEqual([1006, 1009, 1012, 1015, 1018, 1021, 1024, 1027, 1030.5]);
@@ -43,6 +43,7 @@ test('picks history, min/max and forecast around the current hour', () => {
   expect(result.now).toBe('moon');
   expect(result.next).toBe('rain');
   expect(result.temperatureHistory).toEqual(hours.slice(6, 31));
+  expect(result.days[0]).toMatchObject({ condition: 'sun', rain: 0, rainChance: 35 });
   expect(result.days[1]).toEqual({ start: (start + 86400) * 1000, condition: 'snow', min: -5, max: 1, rain: 2.4, rainChance: null });
 });
 
@@ -71,7 +72,7 @@ const FOUND = { results: [{ name: 'Litomyšl', latitude: 49.87, longitude: 16.31
 
 test.each([
   [0, 1, 'sun'], [1, 0, 'moon'], [2, 1, 'partly'], [2, 0, 'cloud'], [3, 1, 'cloud'], [45, 1, 'fog'], [48, 1, 'fog'],
-  [51, 1, 'rain'], [61, 1, 'rain'], [80, 1, 'rain'], [71, 1, 'snow'], [77, 1, 'snow'], [86, 1, 'snow'], [95, 1, 'storm'], [99, 0, 'storm'],
+  [51, 1, 'rain'], [61, 1, 'rain'], [80, 1, 'rain'], [71, 1, 'snow'], [77, 1, 'snow'], [85, 1, 'snow'], [86, 1, 'snow'], [95, 1, 'storm'], [99, 0, 'storm'],
 ])('shows weather code %i with is_day=%i as %s', (code, isDay, condition) => {
   expect(parseForecast(forecast(5, code, isDay)).now).toBe(condition);
 });
@@ -98,6 +99,16 @@ test('finds the city once and updates the weather every 10 minutes', async () =>
   expect(urls.map((url) => url.hostname)).toEqual(['geocoding-api.open-meteo.com', 'api.open-meteo.com', 'api.open-meteo.com']);
   expect(urls[0]!.searchParams.get('name')).toBe('Litomyšl');
   expect(urls[1]!.searchParams.get('latitude')).toBe('49.87');
+  // Times are read as seconds, and the charts need the day before.
+  expect(Object.fromEntries(urls[1]!.searchParams)).toMatchObject({ timeformat: 'unixtime', past_days: '1', forecast_days: '6' });
+});
+
+test('a city name from outside cannot add lines to the log', async () => {
+  const found = { results: [{ name: 'City\r\nfake entry', latitude: 1, longitude: 2 }] };
+  stubFetch((url) => reply(url.hostname.startsWith('geocoding') ? found : forecast(5)));
+  startWeather(CITY);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(console.log).toHaveBeenCalledWith('Weather location: City fake entry, CZ (1, 2)');
 });
 
 test('uses coordinates instead of the city', async () => {

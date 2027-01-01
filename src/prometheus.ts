@@ -110,7 +110,7 @@ export function startPrometheus(options: PrometheusOptions): () => Partial<Prome
     setTimeout(refresh, REFRESH_MS).unref();
   }
 
-  refresh();
+  void refresh(); // handles its own errors
   return () => {
     const values: Partial<PrometheusValues> = {};
     for (const name of Object.keys(queries) as ValueName[]) {
