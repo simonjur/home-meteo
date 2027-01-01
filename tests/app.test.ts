@@ -6,10 +6,12 @@ import { NOW, radar, sensors, weather } from './providers.ts';
 
 let server: Server;
 let address: string;
+const getWeather = vi.fn(() => weather);
 
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date'], now: NOW });
-  server = createApp({ language: 'en', timeZone: 'UTC', getWeather: () => weather, getSensors: () => sensors, getRadar: () => radar });
+  getWeather.mockImplementation(() => weather);
+  server = createApp({ language: 'en', timeZone: 'UTC', getWeather, getSensors: () => sensors, getRadar: () => radar });
   address = await listen(server);
 });
 
@@ -21,43 +23,76 @@ afterEach(() => {
 });
 
 const post = (path: string, body: string) => fetch(address + path, { method: 'POST', body });
+const weatherBoard = async () => (await fetch(`${address}/screen?style=modern&board=1`)).text();
 const outdoorBoard = async () => (await fetch(`${address}/screen?style=modern&board=2`)).text();
 
 test.each([
-  ['/', 'text/html; charset=utf-8', '<!DOCTYPE html>'],
-  ['/screen?style=modern', 'text/html; charset=utf-8', '<svg'],
-  ['/screen.png?w=200&h=300', 'image/png', '\x89PNG'],
-  ['/device', 'text/html; charset=utf-8', '<!DOCTYPE html>'],
-  ['/health', 'text/plain; charset=utf-8', 'ok'],
-  ['/fonts/inter-700.woff2', 'font/woff2', 'wOF2'],
-])('serves %s', async (path, type, start) => {
+  ['/', 'text/html; charset=utf-8', '<!DOCTYPE html>', 'no-store'],
+  ['/screen?style=modern', 'text/html; charset=utf-8', '<svg', 'no-store'],
+  ['/screen.png?w=200&h=300', 'image/png', '\x89PNG', 'no-store'],
+  ['/device', 'text/html; charset=utf-8', '<!DOCTYPE html>', 'no-store'],
+  ['/health', 'text/plain; charset=utf-8', 'ok', 'no-store'],
+  ['/fonts/inter-700.woff2', 'font/woff2', 'wOF2', 'public, max-age=31536000'],
+])('serves %s', async (path, type, start, cache) => {
   const response = await fetch(address + path);
   expect(response.status).toBe(200);
   expect(response.headers.get('content-type')).toBe(type);
+  expect(response.headers.get('cache-control')).toBe(cache);
   expect(Buffer.from(await response.arrayBuffer()).toString('latin1').startsWith(start)).toBe(true);
 });
 
 test('answers 404 to everything else', async () => {
   expect((await fetch(`${address}/fonts/../server.ts`)).status).toBe(404);
   expect((await fetch(`${address}/api/readings/in`)).status).toBe(404);
-  expect((await post('/screen', '{}')).status).toBe(404);
+  const response = await fetch(`${address}/missing`);
+  expect(response.status).toBe(404);
+  expect(response.headers.get('content-type')).toBe('text/plain; charset=utf-8');
+  expect(await response.text()).toBe('Not found');
+});
+
+test.each(['/', '/screen', '/screen.png', '/device', '/health', '/fonts/inter-700.woff2'])('does not accept a POST to %s', async (path) => {
+  expect((await post(path, '{}')).status).toBe(404);
+});
+
+test('answers 500 when a board cannot be drawn', async () => {
+  const error = new Error('broken');
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  getWeather.mockImplementation(() => { throw error; });
+  const response = await fetch(`${address}/screen`);
+  expect(response.status).toBe(500);
+  expect(response.headers.get('content-type')).toBe('text/plain; charset=utf-8');
+  expect(await response.text()).toBe('Internal error');
+  expect(log).toHaveBeenCalledWith(error);
 });
 
 test('shows posted readings for one hour', async () => {
   expect(await outdoorBoard()).toContain('agdatasmart.com');
-  expect((await post('/api/readings/out', '{"temperature":-7,"humidity":91}')).status).toBe(200);
+  const response = await post('/api/readings/out', '{"temperature":-7,"humidity":91}');
+  expect(response.status).toBe(200);
+  expect(response.headers.get('content-type')).toBe('application/json; charset=utf-8');
+  expect(await response.json()).toEqual({ ok: true });
   const board = await outdoorBoard();
   expect(board).toContain('Out: sensor');
   expect(board).toContain('>91<');
 
+  vi.setSystemTime(NOW + 60 * 60 * 1000 - 1);
+  expect(await outdoorBoard()).toContain('Out: sensor');
   vi.setSystemTime(NOW + 60 * 60 * 1000);
   expect(await outdoorBoard()).toContain('agdatasmart.com');
+});
+
+test('shows posted indoor readings as indoor values only', async () => {
+  expect(await weatherBoard()).not.toContain('>42<');
+  expect((await post('/api/readings/in', '{"temperature":21,"humidity":42}')).status).toBe(200);
+  expect(await weatherBoard()).toContain('>42<');
+  expect(await outdoorBoard()).not.toContain('>42<');
 });
 
 test('rejects invalid readings and keeps the last good one', async () => {
   await post('/api/readings/out', '{"temperature":-7,"humidity":91}');
   const response = await post('/api/readings/out', '{"temperature":500,"humidity":91}');
   expect(response.status).toBe(400);
+  expect(response.headers.get('content-type')).toBe('application/json; charset=utf-8');
   expect(await response.json()).toEqual({ error: 'temperature must be a number from -99 to 99' });
   expect(await outdoorBoard()).toContain('>91<');
 });

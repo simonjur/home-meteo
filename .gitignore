@@ -6,3 +6,6 @@ img_1.png
 kindle/meteo.conf
 tmp/
 tests/layout/actual/
+coverage/
+reports/
+.stryker-tmp/

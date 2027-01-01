@@ -177,6 +177,16 @@ npm test
 npm run test:update-layout
 ```
 
+Two reports show how good the tests are. Neither is in git:
+
+```sh
+npm run test:coverage
+npm run test:mutation -- --mutate src/app.ts
+```
+
+- Coverage shows how much of the code the tests run. Open `coverage/index.html` to see it line by line.
+- Mutation tests ([Stryker](https://stryker-mutator.io)) make small changes to the code and check that a test fails for each. Open `reports/mutation.html` to see the changes that no test noticed. Without `--mutate` they check all files, which takes much longer.
+
 ### Fonts
 
 `src/fonts/` contains the [Inter](https://rsms.me/inter/) font in two weights, bold (700) and extra bold (800), and each weight in two formats:
