@@ -18,6 +18,7 @@ export interface Style {
   css: string;
   maxStretch: number; // how much taller the large values may get in landscape
   label(text: string): string;
+  title(text: string): string; // for texts with names, which are not in capitals
   clock(texts: Texts, parts: ClockParts, stretch: number): string;
   // Both readings are passed so that the indoor and outdoor values can share one size.
   climate(texts: Texts, label: string, reading: Partial<Reading>, other: Partial<Reading>, stretch: number): string;

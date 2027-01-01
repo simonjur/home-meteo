@@ -30,6 +30,7 @@ export const modern: Style = {
     `@font-face { font-family: Inter; font-weight: ${weight}; src: url(fonts/inter-${weight}.woff2) format('woff2'); }`).join('\n'),
   maxStretch: 24,
   label: (content) => content.charAt(0).toUpperCase() + content.slice(1).toLowerCase(),
+  title: (content) => content,
 
   clock(texts, parts, stretch) {
     const middle = (120 + stretch) / 2;

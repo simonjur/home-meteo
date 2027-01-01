@@ -12,6 +12,6 @@ export const GAP = 10;
 export function titleBar(title: string, state: ScreenState, width: number, texts: Texts, style: Style): string {
   const { time, weekday } = clockParts(state.now, state.timeZone, texts);
   return box(8, 0, width - 16, TITLE_HEIGHT)
-    + text(style.label(title), 22, 30, 24)
+    + text(title, 22, 30, 24)
     + text(`${style.label(weekday.toUpperCase())} ${time}`, width - 22, 30, 24, 'end');
 }

@@ -13,10 +13,10 @@ A small TypeScript server that shows a black and white weather station on a Kind
 
 All boards with sample data, first in the `modern` style, then in `garni`:
 
-| Weather | Outdoor | Forecast | Radar |
-| --- | --- | --- | --- |
-| ![Weather board, modern style](tests/layout/expected/portrait-en-modern-weather.png) | ![Outdoor board, modern style](tests/layout/expected/portrait-en-modern-outdoor.png) | ![Forecast board, modern style](tests/layout/expected/portrait-en-modern-forecast.png) | ![Radar board, modern style](tests/layout/expected/portrait-en-modern-radar.png) |
-| ![Weather board, garni style](tests/layout/expected/portrait-en-garni-weather.png) | ![Outdoor board, garni style](tests/layout/expected/portrait-en-garni-outdoor.png) | ![Forecast board, garni style](tests/layout/expected/portrait-en-garni-forecast.png) | ![Radar board, garni style](tests/layout/expected/portrait-en-garni-radar.png) |
+| Weather | Outdoor | Forecast | Local radar | Radar of Czechia |
+| --- | --- | --- | --- | --- |
+| ![Weather board, modern style](tests/layout/expected/portrait-en-modern-weather.png) | ![Outdoor board, modern style](tests/layout/expected/portrait-en-modern-outdoor.png) | ![Forecast board, modern style](tests/layout/expected/portrait-en-modern-forecast.png) | ![Radar board, modern style](tests/layout/expected/portrait-en-modern-radar.png) | ![Radar board of Czechia, modern style](tests/layout/expected/portrait-en-modern-radar-country.png) |
+| ![Weather board, garni style](tests/layout/expected/portrait-en-garni-weather.png) | ![Outdoor board, garni style](tests/layout/expected/portrait-en-garni-outdoor.png) | ![Forecast board, garni style](tests/layout/expected/portrait-en-garni-forecast.png) | ![Radar board, garni style](tests/layout/expected/portrait-en-garni-radar.png) | ![Radar board of Czechia, garni style](tests/layout/expected/portrait-en-garni-radar-country.png) |
 
 ## Run
 
@@ -68,12 +68,13 @@ Options can be combined, for example `?style=modern&rotate=90`.
 
 ### Boards
 
-There are four boards; the dots at the bottom show the active one:
+There are five boards; the dots at the bottom show the active one:
 
 1. Weather
 2. Outdoor details: source of the values, 24 hour minimum and maximum, temperature, humidity and pressure charts
 3. Forecast for 5 days
 4. Rain radar of the area around Litomyšl, now and in one hour, with a ring at your location. Shown only if `COUNTRY` is `CZ`
+5. The same radar for the whole of Czechia
 
 The radar shows only rain that reaches the ground, and says so if there is no image from the last 20 minutes. Its data comes from the [Czech Hydrometeorological Institute](https://opendata.chmi.cz) (ČHMÚ) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); the border is from [Natural Earth](https://www.naturalearthdata.com).
 
@@ -94,7 +95,7 @@ The layout switches to two columns when the browser window is wider than it is t
 | --- | --- |
 | `style` | `garni` (default) or `modern` |
 | `rotate` | `90` or `270` for landscape content |
-| `board` | `1` to `4`, also draws the dots. Without it, the weather board without dots |
+| `board` | `1` to `5`, also draws the dots. Without it, the weather board without dots |
 | `w`, `h` | Image size in pixels, 100 to 4000 each |
 | `battery`, `charging` | Battery level in percent, and `1` while charging. The Kindle script adds them by itself |
 | `ip`, `wifi` | IP address and Wi-Fi signal in percent, shown in the line above the clock. Also added by the Kindle script |
@@ -113,7 +114,8 @@ Web page:
 - Modern, rotated the other way: <http://localhost:3000/?style=modern&rotate=270>
 - Outdoor details: <http://localhost:3000/?style=modern&board=2>
 - Forecast: <http://localhost:3000/?style=modern&board=3>
-- Radar: <http://localhost:3000/?style=modern&board=4>
+- Local radar: <http://localhost:3000/?style=modern&board=4>
+- Radar of Czechia: <http://localhost:3000/?style=modern&board=5>
 - With device status: <http://localhost:3000/?style=modern&battery=82&ip=192.168.1.20&wifi=100>
 - Browser size and version: <http://localhost:3000/device>
 
@@ -123,7 +125,8 @@ PNG image:
 - Kindle 11, content rotated: <http://localhost:3000/screen.png?style=modern&rotate=90>
 - Landscape image: <http://localhost:3000/screen.png?style=modern&w=1448&h=1072>
 - Outdoor details: <http://localhost:3000/screen.png?style=modern&board=2>
-- Radar: <http://localhost:3000/screen.png?style=modern&board=4>
+- Local radar: <http://localhost:3000/screen.png?style=modern&board=4>
+- Radar of Czechia: <http://localhost:3000/screen.png?style=modern&board=5>
 - Forecast, landscape: <http://localhost:3000/screen.png?style=garni&board=3&w=1448&h=1072>
 - Smaller screen: <http://localhost:3000/screen.png?style=garni&w=758&h=1024>
 - Battery charging, weak Wi-Fi: <http://localhost:3000/screen.png?style=modern&battery=57&charging=1&ip=192.168.1.20&wifi=40>

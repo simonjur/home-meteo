@@ -69,16 +69,18 @@ test('turns radar colors into a map', () => {
 
   const state = { now: new Date(), timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'none' as const };
   const image = ['M1 1h1v1h-1z', '', '', ''];
-  const options = { style: 'modern', rotation: 0, language: 'en', board: 4 } as const;
-  for (const viewport of [undefined, { width: 1448, height: 1072 }]) {
-    const svg = renderScreen({ ...state, radar: { time: Date.parse('2026-12-31T10:05Z'), now: image, inAnHour: image } }, viewport, options);
+  const options = { style: 'modern', rotation: 0, language: 'en' } as const;
+  for (const viewport of [undefined, { width: 1448, height: 1072 }]) for (const [board, title, city] of [[4, 'Radar: Local', 'Svitavy'], [5, 'Radar: Czechia', 'Ostrava']] as const) {
+    const svg = renderScreen({ ...state, radar: { time: Date.parse('2026-12-31T10:05Z'), now: image, inAnHour: image } }, viewport, { ...options, board });
+    expect(svg).toContain(title);
+    expect(svg).toContain(city);
     expect(svg).toContain('10:05');
     expect(svg).toContain('11:05');
     expect(svg).not.toMatch(/NaN|undefined|No data/);
-    expect(renderScreen({ ...state, radar: null }, viewport, options)).toContain('No data');
+    expect(renderScreen({ ...state, radar: null }, viewport, { ...options, board })).toContain('No data');
   }
   // Without radar there are only three boards.
-  expect(renderScreen(state, undefined, options)).toBe(renderScreen(state, undefined, { ...options, board: 1 }));
+  expect(renderScreen(state, undefined, { ...options, board: 4 })).toBe(renderScreen(state, undefined, { ...options, board: 1 }));
 });
 
 const MINUTE = 60 * 1000;

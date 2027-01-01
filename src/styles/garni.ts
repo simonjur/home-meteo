@@ -49,6 +49,7 @@ export const garni: Style = {
   css: '',
   maxStretch: 70,
   label: (content) => content,
+  title: (content) => content.toUpperCase(),
 
   clock(texts, parts, stretch) {
     return box(8, 0, 584, 120 + stretch)

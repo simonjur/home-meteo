@@ -34,5 +34,5 @@ export function forecastBoard(state: ScreenState, width: number, height: number,
       + text(isNumber(day.rainChance) ? `${format(day.rainChance)}%` : '--', width - 16, middle - 4, 26, 'end')
       + text(`${format(day.rain, 1, texts.decimalSeparator)} mm`, width - 16, middle + 26, 20, 'end'));
   });
-  return [translate(0, GAP, titleBar(texts.forecast, state, width, texts, style)), ...rows];
+  return [translate(0, GAP, titleBar(style.label(texts.forecast), state, width, texts, style)), ...rows];
 }

@@ -29,7 +29,7 @@ export function outdoorBoard(state: ScreenState, width: number, height: number, 
   const chartWidth = isWide ? (width - 24 - 20 * (charts.length - 1)) / charts.length : width - 24;
   const chartHeight = isWide ? available : (available - GAP * (charts.length - 1)) / charts.length;
   return [
-    translate(0, GAP, titleBar(`${texts.out}: ${texts.sources[outdoorSource]}`, state, width, texts, style)),
+    translate(0, GAP, titleBar(style.label(`${texts.out}: ${texts.sources[outdoorSource]}`), state, width, texts, style)),
     translate(0, climateTop, style.climate(texts, texts.out, outdoor, outdoor, 0)),
     extremes,
     ...charts.map(([title, unit, values], index) => {
