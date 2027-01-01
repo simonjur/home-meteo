@@ -36,8 +36,6 @@ jobs:
           args: >
             -Dsonar.organization=simonjur
             -Dsonar.projectKey=simonjur_home-meteo
-            -Dsonar.sources=.
             -Dsonar.exclusions=tests/**
-            -Dsonar.tests=tests
             -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info
             -Dsonar.coverage.exclusions=kindle/**,*.config.ts
