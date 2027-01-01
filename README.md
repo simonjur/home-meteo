@@ -18,11 +18,11 @@ A small TypeScript server that shows a black and white weather station on a Kind
 
 All boards with sample data, in the styles `tiles`, `poster` and `timetable`:
 
-| Weather | Outdoor | Forecast | Local radar | Radar of Czechia |
-| --- | --- | --- | --- | --- |
-| ![Weather board, tiles style](tests/layout/expected/portrait-en-tiles-weather.png) | ![Outdoor board, tiles style](tests/layout/expected/portrait-en-tiles-outdoor.png) | ![Forecast board, tiles style](tests/layout/expected/portrait-en-tiles-forecast.png) | ![Radar board, tiles style](tests/layout/expected/portrait-en-tiles-radar.png) | ![Radar board of Czechia, tiles style](tests/layout/expected/portrait-en-tiles-radar-country.png) |
-| ![Weather board, poster style](tests/layout/expected/portrait-en-poster-weather.png) | ![Outdoor board, poster style](tests/layout/expected/portrait-en-poster-outdoor.png) | ![Forecast board, poster style](tests/layout/expected/portrait-en-poster-forecast.png) | ![Radar board, poster style](tests/layout/expected/portrait-en-poster-radar.png) | ![Radar board of Czechia, poster style](tests/layout/expected/portrait-en-poster-radar-country.png) |
-| ![Weather board, timetable style](tests/layout/expected/portrait-en-timetable-weather.png) | ![Outdoor board, timetable style](tests/layout/expected/portrait-en-timetable-outdoor.png) | ![Forecast board, timetable style](tests/layout/expected/portrait-en-timetable-forecast.png) | ![Radar board, timetable style](tests/layout/expected/portrait-en-timetable-radar.png) | ![Radar board of Czechia, timetable style](tests/layout/expected/portrait-en-timetable-radar-country.png) |
+| Weather | Outdoor | Forecast | Local radar | Radar of Czechia | Air quality |
+| --- | --- | --- | --- | --- | --- |
+| ![Weather board, tiles style](tests/layout/expected/portrait-en-tiles-weather.png) | ![Outdoor board, tiles style](tests/layout/expected/portrait-en-tiles-outdoor.png) | ![Forecast board, tiles style](tests/layout/expected/portrait-en-tiles-forecast.png) | ![Radar board, tiles style](tests/layout/expected/portrait-en-tiles-radar.png) | ![Radar board of Czechia, tiles style](tests/layout/expected/portrait-en-tiles-radar-country.png) | ![Air quality board, tiles style](tests/layout/expected/portrait-en-tiles-air.png) |
+| ![Weather board, poster style](tests/layout/expected/portrait-en-poster-weather.png) | ![Outdoor board, poster style](tests/layout/expected/portrait-en-poster-outdoor.png) | ![Forecast board, poster style](tests/layout/expected/portrait-en-poster-forecast.png) | ![Radar board, poster style](tests/layout/expected/portrait-en-poster-radar.png) | ![Radar board of Czechia, poster style](tests/layout/expected/portrait-en-poster-radar-country.png) | ![Air quality board, poster style](tests/layout/expected/portrait-en-poster-air.png) |
+| ![Weather board, timetable style](tests/layout/expected/portrait-en-timetable-weather.png) | ![Outdoor board, timetable style](tests/layout/expected/portrait-en-timetable-outdoor.png) | ![Forecast board, timetable style](tests/layout/expected/portrait-en-timetable-forecast.png) | ![Radar board, timetable style](tests/layout/expected/portrait-en-timetable-radar.png) | ![Radar board of Czechia, timetable style](tests/layout/expected/portrait-en-timetable-radar-country.png) | ![Air quality board, timetable style](tests/layout/expected/portrait-en-timetable-air.png) |
 
 ## Run
 
@@ -138,6 +138,7 @@ PNG image:
 - Outdoor details: <http://localhost:3000/screen.png?style=tiles&board=2>
 - Local radar: <http://localhost:3000/screen.png?style=tiles&board=4>
 - Radar of Czechia: <http://localhost:3000/screen.png?style=tiles&board=5>
+- Air quality: <http://localhost:3000/screen.png?style=tiles&board=6>
 - Forecast, landscape: <http://localhost:3000/screen.png?style=timetable&board=3&w=1448&h=1072>
 - Smaller screen: <http://localhost:3000/screen.png?style=timetable&w=758&h=1024>
 - Battery charging, weak Wi-Fi: <http://localhost:3000/screen.png?style=tiles&battery=57&charging=1&ip=192.168.1.20&wifi=40>
