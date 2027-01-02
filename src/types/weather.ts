@@ -21,7 +21,7 @@ export interface Weather {
   temperatureHistory: (number | null)[]; // hourly, last 24 hours
   humidityHistory: (number | null)[];
   days: Day[];
-  location?: Coordinates | undefined;
+  location?: Coordinates;
 }
 
 export interface Coordinates {

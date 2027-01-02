@@ -86,9 +86,10 @@ test.each([
 
 test('reads the configured kinds of dust', async () => {
   let isDown = false;
-  const urls = stubFetch((url) => (isDown ? failWith(500) : url.pathname.endsWith('query_range')
-    ? history(Number(url.searchParams.get('end')), '7.5')
-    : value('12')));
+  const urls = stubFetch((url) => {
+    if (isDown) return failWith(500);
+    return url.pathname.endsWith('query_range') ? history(Number(url.searchParams.get('end')), '7.5') : value('12');
+  });
   vi.setSystemTime(Date.parse('2026-12-30T12:10:00Z'));
   const getSensors = startPrometheus({ url: 'http://prometheus', dust: { pm1: undefined, pm25: 'dust', pm10: '' } });
   const empty = { value: undefined, history: [] };
@@ -145,8 +146,10 @@ test('asks for the charts of the last 24 hours in steps of 30 minutes, and for p
 
 test('has the humidity history only while the current humidity is known', async () => {
   let isDown = false;
-  stubFetch((url) => (url.pathname.endsWith('query_range') ? history(Number(url.searchParams.get('end')), '60')
-    : isDown ? failWith(500) : value('65')));
+  stubFetch((url) => {
+    if (url.pathname.endsWith('query_range')) return history(Number(url.searchParams.get('end')), '60');
+    return isDown ? failWith(500) : value('65');
+  });
   const getSensors = startPrometheus({ url: 'http://prometheus', outdoorHumidity: 'out_h' });
   await vi.advanceTimersByTimeAsync(0);
   expect(getSensors()).toMatchObject({ outdoorHumidity: 65, humidityHistory: [...Array(48).fill(null), 60] });

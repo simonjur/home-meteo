@@ -8,10 +8,10 @@ export interface Night {
 }
 
 interface NightSettings {
-  mode?: string | undefined;
-  start?: string | undefined;
-  end?: string | undefined;
-  interval?: string | undefined;
+  mode?: string;
+  start?: string;
+  end?: string;
+  interval?: string;
 }
 
 const DAY = 24 * 60;

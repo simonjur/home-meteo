@@ -7,8 +7,8 @@ interface WeatherOptions {
   city: string;
   country: string;
   timeZone: string;
-  latitude?: string | undefined;
-  longitude?: string | undefined;
+  latitude?: string;
+  longitude?: string;
 }
 
 export const NEXT_HOURS = 2; // how far ahead the forecast icon of the weather board looks

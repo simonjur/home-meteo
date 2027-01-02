@@ -190,6 +190,7 @@ Requires Node.js 24 or newer, which runs TypeScript directly, so there is no bui
 ```sh
 npm install
 npm run typecheck
+npm run lint
 npm test
 ```
 

@@ -46,7 +46,7 @@ interface TextOptions {
   max?: number; // longer texts get smaller
   isStrong?: boolean; // with the weight of values
   note?: string; // smaller text after the label
-  outline?: string | undefined; // keeps the text readable on a map
+  outline?: string; // keeps the text readable on a map
 }
 
 export function label(style: Style, content: string, x: number, y: number, size: number, options: TextOptions = {}): string {
@@ -74,7 +74,7 @@ export function value(style: Style, content: string, unit: string, x: number, ba
   const { anchor = 'start', ink = '#000' } = options;
   const size = fitValue(style, content, unit, height, max) / style.capHeight;
   const width = valueWidth(style, content, unit);
-  const left = anchor === 'start' ? x : x - width.total * size / (anchor === 'middle' ? 2 : 1);
+  const left = x - width.total * size * { start: 0, middle: 0.5, end: 1 }[anchor];
   const digits = content.replace(',', `<tspan font-size="${round(size * COMMA_SCALE)}">,</tspan>`);
   return `<text x="${round(left)}" y="${round(baseline)}" font-size="${round(size)}" font-weight="${style.valueWeight}" fill="${ink}">${digits}</text>`
     + (unit && label(style, unit, left + (width.digits + UNIT_GAP) * size, baseline - size * (1 - UNIT_SCALE) * style.capHeight, size * UNIT_SCALE, { ink }));
@@ -82,7 +82,8 @@ export function value(style: Style, content: string, unit: string, x: number, ba
 
 export function icon(style: Style, condition: Maybe<Condition>, x: number, y: number, size: number, isDark = false): string {
   const ink = isDark ? '#fff' : '#000';
-  const paper = isDark ? '#000' : style.hasTiles ? TILE_COLOR : '#fff';
+  const surface = style.hasTiles ? TILE_COLOR : '#fff';
+  const paper = isDark ? '#000' : surface;
   return `<g transform="translate(${round(x)} ${round(y)}) scale(${(size / 130).toFixed(3)})">`
     + (condition ? weatherIcon(condition, { ink, paper, isSolid: style.hasSolidIcons }) : label(style, '--', 65, 78, 40, { anchor: 'middle', ink }))
     + '</g>';

@@ -20,12 +20,12 @@ interface RangeResponse {
 
 interface PrometheusOptions {
   url: string;
-  indoorTemperature?: string | undefined;
-  indoorHumidity?: string | undefined;
-  outdoorTemperature?: string | undefined;
-  outdoorHumidity?: string | undefined;
-  pressure?: string | undefined;
-  dust?: Record<DustName, string | undefined> | undefined;
+  indoorTemperature?: string;
+  indoorHumidity?: string;
+  outdoorTemperature?: string;
+  outdoorHumidity?: string;
+  pressure?: string;
+  dust?: Record<DustName, string | undefined>;
 }
 
 export function parseValue(response: QueryResponse): number | undefined {

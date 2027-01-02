@@ -1,4 +1,5 @@
 import { fillHistory } from './prometheus.ts';
+import type { Source } from './i18n/types.ts';
 import type { Reading, ScreenState } from './types/display.ts';
 import type { PrometheusValues } from './types/prometheus.ts';
 import type { Radar } from './types/radar.ts';
@@ -7,13 +8,19 @@ import type { Weather } from './types/weather.ts';
 interface Sources {
   now: Date;
   timeZone: string;
-  nextUpdate?: number | undefined;
+  nextUpdate?: number;
   weather: Weather | null;
   sensors: Partial<PrometheusValues>;
   radar: Radar | null | undefined;
   // Readings that sensors posted to this server
   indoor: Reading | null;
   outdoor: Reading | null;
+}
+
+function findSource(outdoor: Reading | null, sensors: Partial<PrometheusValues>, weather: Partial<Weather>): Source {
+  if (outdoor) return 'sensor';
+  if (sensors.outdoorTemperature !== undefined) return 'prometheus';
+  return weather.temperature === undefined ? 'none' : 'online';
 }
 
 // Each value uses the best available source: posted reading, Prometheus, online weather.
@@ -37,10 +44,7 @@ export function buildState({ now, timeZone, nextUpdate, weather: online, sensors
       temperature: sensors.outdoorTemperature ?? weather.temperature,
       humidity: sensors.outdoorHumidity ?? weather.humidity,
     },
-    outdoorSource: outdoor ? 'sensor'
-      : sensors.outdoorTemperature !== undefined ? 'prometheus'
-      : weather.temperature !== undefined ? 'online'
-      : 'none',
+    outdoorSource: findSource(outdoor, sensors, weather),
     weather: {
       ...weather,
       min: sensors.outdoorMin ?? weather.min,

@@ -4,7 +4,7 @@ import { parseNight } from './night.ts';
 import { startPrometheus } from './prometheus.ts';
 import { startRadar } from './radar.ts';
 import { startWeather } from './weather.ts';
-import { openMeteo } from './weather/open-Meteo.ts';
+import { openMeteo } from './weather/open-meteo.ts';
 
 // Reads the configuration and starts everything.
 

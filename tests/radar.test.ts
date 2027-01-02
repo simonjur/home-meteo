@@ -20,12 +20,13 @@ afterEach(() => {
 
 test('reads radar images', () => {
   // Each row uses another PNG filter; all of them describe the same pixels.
-  const pixel = (x: number, y: number) => (x * 7 + y * 13) % 256;
+  const pixel = (x: number, y: number) => (x * x * 7 + y * y * 13 + x * y * 5) % 256; // irregular, so that every neighbor gets its turn
   const at = (x: number, y: number) => (x < 0 || y < 0 ? 0 : pixel(x, y));
   const paeth = (a: number, b: number, c: number) => {
     const p = a + b - c;
     const [pa, pb, pc] = [Math.abs(p - a), Math.abs(p - b), Math.abs(p - c)];
-    return pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+    if (pa <= pb && pa <= pc) return a;
+    return pb <= pc ? b : c;
   };
   const rows = Buffer.alloc(681 * 460);
   for (let y = 0; y < 460; y += 1) {
@@ -44,6 +45,9 @@ test('reads radar images', () => {
   const png = Buffer.concat([Buffer.alloc(8), chunk('IHDR', header), chunk('IDAT', deflateSync(rows)), chunk('IEND', Buffer.alloc(0))]);
   const pixels = decodePng(png);
   expect(pixels.every((value, index) => value === pixel(index % 680, Math.floor(index / 680)))).toBe(true);
+  const broken = Buffer.from(rows);
+  broken[681] = 5;
+  expect(() => decodePng(Buffer.concat([Buffer.alloc(8), chunk('IHDR', header), chunk('IDAT', deflateSync(broken))]))).toThrow('unknown PNG filter');
   header[9] = 2;
   expect(() => decodePng(Buffer.concat([Buffer.alloc(8), chunk('IHDR', header)]))).toThrow('format');
 

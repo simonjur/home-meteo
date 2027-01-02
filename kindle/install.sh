@@ -14,7 +14,7 @@ SSH_PORT=${SSH_PORT:-22}
 fail() { echo "Error: $*" >&2; exit 1; }
 step() { echo; echo "== $*"; }
 
-if [ $# -lt 1 ] || [ $# -gt 2 ] || { [ $# -eq 2 ] && [ "$2" != --uninstall ]; }; then
+if [[ $# -lt 1 || $# -gt 2 || ( $# -eq 2 && "$2" != --uninstall ) ]]; then
   sed -n '2,6s/^# \{0,1\}//p' "$0"
   exit 1
 fi
@@ -45,6 +45,8 @@ ask() { # ask <question> <default>
   echo "${answer:-$2}"
 }
 
+# The remote scripts run in the simple shell of the Kindle, which has no [[.
+
 # Shell code used by both remote scripts that change the root partition. It is writable
 # only for the moment of the change and is locked again even if something fails.
 ROOT_HELPERS='
@@ -56,7 +58,7 @@ unlock_root() {
 }
 '
 
-if [ "${2:-}" = --uninstall ]; then
+if [[ "${2:-}" = --uninstall ]]; then
   connect
   step "Removing the meteostation"
   remote "$REMOTE_DIR" <<EOF
@@ -78,7 +80,7 @@ EOF
 fi
 
 step "Configuration"
-if [ -f "$CONF" ]; then
+if [[ -f "$CONF" ]]; then
   echo "Using $CONF"
 else
   SERVER=$(ask "Address of the meteostation server, as seen from the Kindle" "http://192.168.1.10:3000")

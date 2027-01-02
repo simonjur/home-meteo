@@ -9,6 +9,7 @@
     "test:mutation": "stryker run",
     "start": "node src/server.ts",
     "typecheck": "tsc",
+    "lint": "oxlint",
     "test:update-layout": "UPDATE_LAYOUT=1 vitest run tests/layout"
   },
   "repository": {
@@ -32,6 +33,7 @@
     "@stryker-mutator/vitest-runner": "^10.3.0",
     "@types/node": "^24.19.5",
     "@vitest/coverage-v8": "^5.1.2",
+    "oxlint": "^1.100.0",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   },

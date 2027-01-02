@@ -1,11 +1,14 @@
 # Agent instructions
 
-After any code change, run the tests and the type check. Both must pass before the change is finished or committed:
+After any code change, run the tests, the type check and the linter. All must pass before the change is finished or committed:
 
 ```sh
 npm test
 npm run typecheck
+npm run lint
 ```
+
+Do not nest conditional operators (`a ? b : c ? d : e`). Use `if`, a lookup or a named value. The linter reports them.
 
 If a test fails, fix the cause. Change a test only when the expected behavior has changed on purpose, and never remove or skip one just to make it pass.
 

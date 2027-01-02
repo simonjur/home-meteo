@@ -89,9 +89,9 @@ export function forecastBoard(state: ScreenState, width: number, height: number,
     const day = coming[index];
     if (!day) return undefined;
     const { weekday, weekdayShort, date } = clockParts(new Date(day.start + DAY_MS / 2), state.timeZone, texts);
-    const isLong = width > 600 && !style.hasTiles;
+    const dayName = width > 600 && !style.hasTiles ? weekday : weekdayShort;
     return {
-      name: index ? (isLong ? weekday : weekdayShort) : texts.today,
+      name: index ? dayName : texts.today,
       date,
       condition: day.condition,
       // The highest temperature is that of the day, the lowest that of the night.

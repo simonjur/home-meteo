@@ -22,7 +22,8 @@ function batteryStatus(style: Style, { level, charging }: Battery, y: number, si
 function networkStatus(style: Style, { ip, wifi }: Network, right: number, y: number, size: number): string {
   const active = Math.ceil((wifi ?? 0) / 20);
   // Inactive bars are only a short base line, which stays readable on e-ink.
-  const bars = wifi === undefined ? [] : Array.from({ length: 5 }, (_, index) => (index < active ? 5 + index * 2.5 : 2));
+  const barHeight = (index: number) => (index < active ? 5 + index * 2.5 : 2);
+  const bars = wifi === undefined ? [] : [0, 1, 2, 3, 4].map(barHeight);
   return bars.map((height, index) => `<rect x="${right - 33 + index * 7}" y="${y - height}" width="5" height="${height}"/>`).join('')
     + (ip ? label(style, ip, right - (bars.length ? 42 : 0), y, size, { anchor: 'end' }) : '');
 }
@@ -35,9 +36,9 @@ function boardDots(active: number, count: number, center: number, y: number): st
 }
 
 interface Footer {
-  battery?: Battery | undefined;
-  network?: Network | undefined;
-  dots?: { active: number; count: number } | undefined;
+  battery?: Battery;
+  network?: Network;
+  dots?: { active: number; count: number };
 }
 
 export function footer(style: Style, { battery, network, dots }: Footer, width: number, height: number): string {

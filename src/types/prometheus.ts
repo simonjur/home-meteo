@@ -6,6 +6,8 @@ export type ValueName =
 // Fine dust by the size of its particles in µm
 export type DustName = 'pm1' | 'pm25' | 'pm10';
 
+export type Air = Record<DustName, Dust>;
+
 export interface Dust {
   value: number | undefined; // µg/m³
   history: History; // averages of the last 7 days
@@ -14,5 +16,5 @@ export interface Dust {
 export type HistoryName = 'pressureHistory' | 'temperatureHistory' | 'humidityHistory';
 
 export type PrometheusValues = Record<ValueName, number | undefined> & Record<HistoryName, History | undefined> & {
-  air: Record<DustName, Dust> | undefined; // undefined: no air quality board
+  air: Air | undefined; // undefined: no air quality board
 };

@@ -33,9 +33,11 @@ export function findAgeArea(svg: string, viewport: Viewport, rotation: Rotation)
   if (!area || !viewBox) return undefined;
   const [x, y, width, height] = area;
   const [, , across, down] = viewBox; // after the rotation
-  const [left, top, right, bottom] = rotation === 90 ? [across - y - height, x, across - y, x + width]
-    : rotation === 270 ? [y, down - x - width, y + height, down - x]
-    : [x, y, x + width, y + height];
+  const [left, top, right, bottom] = {
+    0: [x, y, x + width, y + height] as const,
+    90: [across - y - height, x, across - y, x + width] as const,
+    270: [y, down - x - width, y + height, down - x] as const,
+  }[rotation];
   const scale = Math.min(viewport.width / across, viewport.height / down);
   const toX = (units: number) => (viewport.width - across * scale) / 2 + units * scale;
   const toY = (units: number) => (viewport.height - down * scale) / 2 + units * scale;

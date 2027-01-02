@@ -37,7 +37,7 @@ export const sensors: Partial<PrometheusValues> = {
 // Two round showers that move to the east.
 const showers = (shift: number) => toRadarImage((x, y) => {
   const distance = Math.min(Math.hypot(x - 180 - shift, (y - 230) * 1.4), Math.hypot(x - 330 - shift, (y - 320) * 2) * 1.5);
-  return distance < 12 ? 4 : distance < 28 ? 3 : distance < 50 ? 2 : distance < 85 ? 1 : 0;
+  return [12, 28, 50, 85].filter((limit) => distance < limit).length; // heavier rain in the middle
 });
 
 export const radar: Radar = { time: Date.parse('2026-06-17T12:30:00Z'), now: showers(0), inAnHour: showers(60) };

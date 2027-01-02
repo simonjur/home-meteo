@@ -1,6 +1,6 @@
 import { DEFAULT_STYLE, isStyleName } from './styles.ts';
 import type { Language } from './i18n/types.ts';
-import type { DisplayOptions, Reading, Viewport } from './types/display.ts';
+import type { DisplayOptions, Reading, Rotation, Viewport } from './types/display.ts';
 
 // Reads and checks everything that clients send. Invalid options are ignored.
 
@@ -42,9 +42,14 @@ function parseAge(query: URLSearchParams): number | undefined {
   return /^\d{1,3}$/.test(age) ? Number(age) : undefined;
 }
 
+function parseRotation(query: URLSearchParams): Rotation {
+  const rotate = query.get('rotate');
+  if (rotate === '90') return 90;
+  return rotate === '270' ? 270 : 0;
+}
+
 export function parseOptions(query: URLSearchParams, language: Language): DisplayOptions {
   const style = query.get('style');
-  const rotate = query.get('rotate');
   return {
     style: isStyleName(style) ? style : DEFAULT_STYLE,
     language,
@@ -52,7 +57,7 @@ export function parseOptions(query: URLSearchParams, language: Language): Displa
     battery: parseBattery(query),
     network: parseNetwork(query),
     age: parseAge(query),
-    rotation: rotate === '90' ? 90 : rotate === '270' ? 270 : 0,
+    rotation: parseRotation(query),
   };
 }
 

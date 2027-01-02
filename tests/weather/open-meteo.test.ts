@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { openMeteo, parseForecast } from '../../src/weather/open-Meteo.ts';
+import { openMeteo, parseForecast } from '../../src/weather/open-meteo.ts';
 import { failWith, reply, stubFetch } from '../fetch.ts';
 
 const NOW = Date.parse('2026-12-30T12:00:00Z');

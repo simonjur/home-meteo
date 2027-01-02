@@ -42,8 +42,8 @@ export function levelFromColor(color: number): number {
   return 4;
 }
 
-// Color numbers of an 8-bit PNG with a palette, the only kind CHMI publishes.
-export function decodePng(file: Buffer): Uint8Array {
+// Joins the compressed data of a PNG and checks its format.
+function readImageData(file: Buffer): Buffer {
   const data: Buffer[] = [];
   for (let offset = 8; offset + 8 <= file.length;) {
     const length = file.readUInt32BE(offset);
@@ -57,29 +57,43 @@ export function decodePng(file: Buffer): Uint8Array {
     if (type === 'IDAT') data.push(content);
     offset += length + 12;
   }
-  const rowLength = WIDTH + 1; // each row starts with its filter type
-  const rows = inflateSync(Buffer.concat(data), { maxOutputLength: rowLength * HEIGHT });
+  return Buffer.concat(data);
+}
+
+// The neighbor that is closest to left + up - upLeft.
+function paeth(left: number, up: number, upLeft: number): number {
+  const toLeft = Math.abs(up - upLeft);
+  const toUp = Math.abs(left - upLeft);
+  const toUpLeft = Math.abs(left + up - 2 * upLeft);
+  if (toLeft <= toUp && toLeft <= toUpLeft) return left;
+  return toUp <= toUpLeft ? up : upLeft;
+}
+
+// PNG filters by their number: each predicts a pixel from its neighbors.
+const FILTERS: ((left: number, up: number, upLeft: number) => number)[] = [
+  () => 0,
+  (left) => left,
+  (_, up) => up,
+  (left, up) => (left + up) >> 1,
+  paeth,
+];
+
+// Color numbers of an 8-bit PNG with a palette, the only kind CHMI publishes.
+export function decodePng(file: Buffer): Uint8Array {
+  const rowLength = WIDTH + 1; // each row starts with its filter
+  const rows = inflateSync(readImageData(file), { maxOutputLength: rowLength * HEIGHT });
   if (rows.length !== rowLength * HEIGHT) throw new Error('incomplete radar image');
 
   const pixels = new Uint8Array(WIDTH * HEIGHT);
   for (let y = 0; y < HEIGHT; y += 1) {
-    const filter = rows[y * rowLength];
+    const predict = FILTERS[rows[y * rowLength]!];
+    if (!predict) throw new Error('unknown PNG filter');
     for (let x = 0; x < WIDTH; x += 1) {
       const index = y * WIDTH + x;
       const left = x ? pixels[index - 1]! : 0;
       const up = y ? pixels[index - WIDTH]! : 0;
       const upLeft = x && y ? pixels[index - WIDTH - 1]! : 0;
-      let predicted = 0;
-      if (filter === 1) predicted = left;
-      else if (filter === 2) predicted = up;
-      else if (filter === 3) predicted = (left + up) >> 1;
-      else if (filter === 4) {
-        const toLeft = Math.abs(up - upLeft);
-        const toUp = Math.abs(left - upLeft);
-        const toUpLeft = Math.abs(left + up - 2 * upLeft);
-        predicted = toLeft <= toUp && toLeft <= toUpLeft ? left : toUp <= toUpLeft ? up : upLeft;
-      }
-      pixels[index] = rows[y * rowLength + 1 + x]! + predicted;
+      pixels[index] = rows[y * rowLength + 1 + x]! + predict(left, up, upLeft);
     }
   }
   return pixels;

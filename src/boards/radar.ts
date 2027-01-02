@@ -68,7 +68,8 @@ function radarMap(style: Style, { map, cities }: Region, image: RadarImage | und
   const places = cities.map(({ name, latitude, longitude, side, lift }) => {
     const { x, y } = toPoint(latitude, longitude);
     const isHome = home && Math.hypot(home.x - x, home.y - y) < 9; // the ring covers the point and needs more room
-    const distance = lift > 8 ? -5 : isHome ? 20 : 11; // a label above its point starts at the point
+    const besides = isHome ? 20 : 11;
+    const distance = lift > 8 ? -5 : besides; // a label above its point starts at the point
     return {
       name: label(style, name, x + side * distance, y + (lift > 8 ? -lift + 4 : size * 0.36 - lift), size, { anchor: side === 1 ? 'start' : 'end' }),
       point: `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5"/>`,
@@ -106,20 +107,22 @@ function radarBoard(region: Region, title: string, state: ScreenState, width: nu
   const { header, area } = clockPage(style, title, state, texts, width, height);
   const available = area.height - LEGEND_HEIGHT;
   // Two maps side by side may not fill the height. They are then centered with the legend.
-  const mapWidth = isBar ? width / 2 : (area.width - gapOf(style)) / 2 - (style.hasTiles ? 20 : 0);
-  const tallest = mapWidth * (region.map.maxHeight / region.map.width) + (isBar ? 0 : LABEL_HEIGHT + (style.hasTiles ? 10 : 2));
+  const [sides, bottom] = style.hasTiles ? [20, 10] : [0, 2]; // free space of a panel around the map
+  const mapWidth = isBar ? width / 2 : (area.width - gapOf(style)) / 2 - sides;
+  const tallest = mapWidth * (region.map.maxHeight / region.map.width) + (isBar ? 0 : LABEL_HEIGHT + bottom);
   const freeHeight = isWide ? Math.min(available, tallest) : available;
   const free = { ...area, y: area.y + (available - freeHeight) / 2, height: freeHeight };
+  const direction = isWide ? 'columns' : 'rows';
   const areas = isBar
-    ? split({ ...free, x: 0, width }, isWide ? 'columns' : 'rows', [1, 1], 0).map((part) => ({ ...part, back: '' }))
-    : panels({ ...style, lineWidth: 0 }, free, isWide ? 'columns' : 'rows', [1, 1]);
+    ? split({ ...free, x: 0, width }, direction, [1, 1], 0).map((part) => ({ ...part, back: '' }))
+    : panels({ ...style, lineWidth: 0 }, free, direction, [1, 1]);
 
   const map = (name: string, minutes: number, image: RadarImage | undefined, index: number) => {
     const part = areas[index]!;
     const time = radar ? ` ${clockParts(new Date(radar.time + minutes * 60 * 1000), timeZone, texts).time}` : '';
     const inset = style.hasTiles ? 8 : 0; // the map is wider than the text of the tile
     const mapArea = isBar ? part : {
-      x: part.x - inset, y: part.y + LABEL_HEIGHT, width: part.width + 2 * inset, height: part.height - LABEL_HEIGHT - (style.hasTiles ? 10 : 2),
+      x: part.x - inset, y: part.y + LABEL_HEIGHT, width: part.width + 2 * inset, height: part.height - LABEL_HEIGHT - bottom,
     };
     const drawing = part.back + radarMap(style, region, image, weather.location, mapArea, `map-${index}`, texts.sources.none);
     // The license requires the author.
