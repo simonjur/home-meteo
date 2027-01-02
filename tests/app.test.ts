@@ -116,7 +116,6 @@ test('rejects too large readings', async () => {
 test('tells the Kindle when to load the next image in night mode', async () => {
   const load = async (path: string) => fetch(address + path);
   expect((await load('/screen.png?w=300&h=400')).headers.get('x-next-update')).toBeNull();
-  expect((await load('/age.png')).status).toBe(404);
   server.close();
   server = createApp({
     language: 'en',
@@ -130,11 +129,5 @@ test('tells the Kindle when to load the next image in night mode', async () => {
   const response = await load('/screen.png?w=300&h=400');
   expect(response.headers.get('x-next-update')).toBe('600');
   expect(response.headers.get('content-type')).toBe('image/png');
-  expect(await (await load('/screen')).text()).toContain('class="age">0<');
-
-  const age = await load('/age.png?w=600&h=800&board=1&age=3');
-  expect(age.status).toBe(200);
-  expect(age.headers.get('content-type')).toBe('image/png');
-  expect(age.headers.get('x-position')).toMatch(/^\d+ \d+$/);
-  expect(Buffer.from(await age.arrayBuffer()).readUInt32BE(20)).toBeLessThan(40);
+  expect(await (await load('/screen')).text()).toContain('Night mode, updated at ');
 });

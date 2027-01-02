@@ -4,7 +4,6 @@
 
 DIR=$(cd "$(dirname "$0")" && pwd)
 IMAGE=/tmp/meteo.png
-AGE_IMAGE=/tmp/meteo-age.png
 HEADERS=/tmp/meteo.headers
 PID_FILE=/tmp/meteo.pid
 LOG=/tmp/meteo.log
@@ -56,21 +55,10 @@ show() {
   fi
 }
 
-# Draws the age of the data over the shown image.
-show_age() { # show_age <left> <top>, in pixels
-  local left="$1" top="$2"
-  FBINK=$(find_fbink)
-  if [ -n "$FBINK" ]; then
-    "$FBINK" -q -g file="$AGE_IMAGE",x="$left",y="$top"
-  else
-    eips -g "$AGE_IMAGE" -x "$left" -y "$top"
-  fi
-}
-
 # Value of a header in the last answer of the server.
 header() {
   local name="$1"
-  tr -d '\r' <"$HEADERS" | awk -v name="$name:" 'tolower($1) == tolower(name) { print $2, $3 }'
+  tr -d '\r' <"$HEADERS" | awk -v name="$name:" 'tolower($1) == tolower(name) { print $2 }'
 }
 
 is_number() {
@@ -121,23 +109,10 @@ update() { # update <full|partial>
     show "$mode"
     updated_at=$(date +%s)
     next_update=$(header X-Next-Update)
-    next_update=${next_update% }
     is_number "$next_update" || next_update=0
   else
     echo "$(date) download failed: $URL" >&2
     return 1
-  fi
-}
-
-# In night mode: only shows how many minutes ago the last update was.
-update_age() {
-  age=$((($(date +%s) - updated_at + 30) / 60))
-  url=$(image_url | sed 's|/screen\.png|/age.png|')
-  if curl -sSf -m 20 -D "$HEADERS" -o "$AGE_IMAGE" "$url&age=$age"; then
-    position=$(header X-Position)
-    if is_number "${position% *}" && is_number "${position#* }"; then show_age "${position% *}" "${position#* }"; fi
-  else
-    echo "$(date) download failed: $url" >&2
   fi
 }
 
@@ -250,8 +225,6 @@ run_loop() {
     if is_update_due; then
       if [ $((count % FULL_REFRESH_EVERY)) -eq 0 ]; then update full; else update partial; fi
       count=$((count + 1))
-    else
-      update_age
     fi
     # Wake just after the start of the next interval, so the clock is not late.
     # A new board flashes the whole screen, because nearly everything changes.

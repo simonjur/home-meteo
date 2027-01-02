@@ -37,11 +37,6 @@ function parseNetwork(query: URLSearchParams): DisplayOptions['network'] {
   return ip || wifi !== undefined ? { ip, wifi } : undefined;
 }
 
-function parseAge(query: URLSearchParams): number | undefined {
-  const age = query.get('age') ?? '';
-  return /^\d{1,3}$/.test(age) ? Number(age) : undefined;
-}
-
 function parseRotation(query: URLSearchParams): Rotation {
   const rotate = query.get('rotate');
   if (rotate === '90') return 90;
@@ -56,7 +51,6 @@ export function parseOptions(query: URLSearchParams, language: Language): Displa
     board: parseBoard(query),
     battery: parseBattery(query),
     network: parseNetwork(query),
-    age: parseAge(query),
     rotation: parseRotation(query),
   };
 }

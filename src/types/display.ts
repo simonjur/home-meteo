@@ -25,7 +25,6 @@ export interface ScreenState {
   now: Date;
   timeZone: string;
   nextUpdate?: number; // in minutes, only in night mode
-  age?: number; // minutes since the last update, only in night mode
   indoor: Partial<Reading>;
   outdoor: Partial<Reading>;
   outdoorSource: Source;
@@ -50,5 +49,4 @@ export interface DisplayOptions {
   board?: number; // 1 is the weather; the boards repeat after the last one
   battery?: Battery;
   network?: Network;
-  age?: number; // minutes since the last update, shown in night mode
 }

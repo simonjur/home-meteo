@@ -1,7 +1,7 @@
 import http from 'node:http';
 import { WEB_FONTS } from './fonts.ts';
 import { minutesToUpdate } from './night.ts';
-import { renderAgePng, renderPng } from './png.ts';
+import { renderPng } from './png.ts';
 import { renderDevicePage, renderPage, renderScreen } from './render.ts';
 import { parseOptions, parseReading, parseViewport } from './request.ts';
 import { buildState } from './state.ts';
@@ -96,14 +96,6 @@ export function createApp({ language, timeZone, night, getWeather, getSensors, g
         // Seconds until the Kindle should load the next image
         const nextUpdate = state.nextUpdate === undefined ? {} : { 'X-Next-Update': state.nextUpdate * 60 };
         return image(renderPng(state, parseViewport(query), parseOptions(query, language)), nextUpdate);
-      },
-    ],
-    // The age of the data alone, to count the minutes in night mode without drawing the whole screen.
-    [
-      '/age.png',
-      (query) => {
-        const age = renderAgePng(getState(), parseViewport(query), parseOptions(query, language));
-        return age ? image(age.png, { 'X-Position': `${age.area.x} ${age.area.y}` }) : NOT_FOUND;
       },
     ],
     ['/device', () => text(200, 'text/html', renderDevicePage())],

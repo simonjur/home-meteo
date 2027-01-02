@@ -34,14 +34,14 @@ describe.each<LayoutCase>([
   {
     name: 'night-portrait-cs',
     language: 'cs',
-    query: 'age=10',
+    query: '',
     boards: ['weather', 'air'],
     night: { start: 0, end: 0, interval: 15 },
   },
   {
     name: 'night-landscape-en',
     language: 'en',
-    query: 'w=1448&h=1072&age=10',
+    query: 'w=1448&h=1072',
     boards: ['weather', 'air'],
     night: { start: 0, end: 0, interval: 15 },
   },

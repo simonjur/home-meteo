@@ -15,47 +15,38 @@ export interface Page {
 
 export const gapOf = (style: Style) => (style.hasTiles ? 12 : 24);
 
-interface AgePlace {
+interface NotePlace {
   x: number; // left, middle or right side, depending on the anchor
   middle: number;
   size: number;
   anchor: 'start' | 'middle' | 'end';
   max?: number; // longer texts get smaller
-  hasName?: boolean; // also says that this is the night mode
   isDark?: boolean;
 }
 
-// Moon and the minutes since the last update. The page counts them in the element with the class
-// "age" by itself, and the Kindle script replaces only the data-area.
-export function ageNote(
+// Moon and a text, in night mode below the time.
+export function nightNote(
   style: Style,
-  age: number,
-  texts: Texts,
-  { x, middle, anchor, max = Infinity, hasName = false, isDark = false, ...place }: AgePlace,
+  text: string,
+  { x, middle, anchor, max = Infinity, isDark = false, ...place }: NotePlace,
 ): string {
-  const before = (hasName ? `${texts.nightMode}, ` : '') + texts.updated[0];
-  const after = texts.updated[1];
   const moon = 1.3; // width in multiples of the font size
-  const widest = moon + textWidth(`${before}00${after}`, 1, style.family, style.valueWeight);
+  const widest = moon + textWidth(text, 1, style.family, style.valueWeight);
   const size = Math.min(place.size, max / widest);
   const width = widest * size;
   const left = x - { start: 0, middle: width / 2, end: width }[anchor];
   const isEnd = anchor === 'end';
-  const area = [left - 2, middle - size * 0.65, width + 4, size * 1.3].map((number) => number.toFixed(1)).join(' ');
   return (
-    `<g data-area="${area}">${icon(style, 'moon', left - size * 0.25, middle - size * 0.75, size * 1.5, isDark)}`
-    + `${label(
-      style,
-      `${before}<tspan class="age">${age}</tspan>${after}`,
-      isEnd ? x : left + moon * size,
-      middle + (size * style.capHeight) / 2,
-      size,
-      { isStrong: true, ink: isDark ? '#fff' : '#000', anchor: isEnd ? 'end' : 'start' },
-    )}</g>`
+    icon(style, 'moon', left - size * 0.25, middle - size * 0.75, size * 1.5, isDark)
+    + label(style, text, isEnd ? x : left + moon * size, middle + (size * style.capHeight) / 2, size, {
+      isStrong: true,
+      ink: isDark ? '#fff' : '#000',
+      anchor: isEnd ? 'end' : 'start',
+    })
   );
 }
 
-// A note is a small text after the title. In night mode the age of the data is below the text on the right.
+// A note is a small text after the title. In night mode another one is below the text on the right.
 export function page(
   style: Style,
   title: string,
@@ -63,7 +54,7 @@ export function page(
   width: number,
   height: number,
   note = '',
-  night?: { age: number; texts: Texts },
+  night = '',
 ): Page {
   const { top, baseline, size, back, ink, side } = {
     tile: {
@@ -92,16 +83,16 @@ export function page(
     },
   }[style.title];
   const margin = style.hasTiles ? 12 : 20;
-  const nightClock = ({ age, texts }: { age: number; texts: Texts }) => {
-    const [clockSize, ageSize, gap] = [size * 0.72, style.labelSize * 0.62, 8];
-    const [clockHeight, ageHeight] = [clockSize * style.capHeight, ageSize * style.capHeight];
-    const start = baseline - (size * style.capHeight + clockHeight + gap + ageHeight) / 2; // centered like the title
+  const nightClock = () => {
+    const [clockSize, noteSize, gap] = [size * 0.72, style.labelSize * 0.62, 8];
+    const [clockHeight, noteHeight] = [clockSize * style.capHeight, noteSize * style.capHeight];
+    const start = baseline - (size * style.capHeight + clockHeight + gap + noteHeight) / 2; // centered like the title
     return (
       label(style, right, width - side, start + clockHeight, clockSize, { ink, isStrong: true, anchor: 'end' })
-      + ageNote(style, age, texts, {
+      + nightNote(style, night, {
         x: width - side,
-        middle: start + clockHeight + gap + ageHeight / 2,
-        size: ageSize,
+        middle: start + clockHeight + gap + noteHeight / 2,
+        size: noteSize,
         anchor: 'end',
         isDark: ink === '#fff',
       })
@@ -112,7 +103,7 @@ export function page(
       back
       + label(style, title, side, baseline, size, { ink, isStrong: true, note })
       + (night
-        ? nightClock(night)
+        ? nightClock()
         : label(style, right, width - side, baseline, size, { ink, isStrong: true, anchor: 'end' })),
     area: { x: margin, y: top, width: width - 2 * margin, height: height - top },
   };
@@ -196,7 +187,7 @@ export function metric(
 export function clockPage(
   style: Style,
   title: string,
-  { now, timeZone, age }: ScreenState,
+  { now, timeZone, nextUpdate }: ScreenState,
   texts: Texts,
   width: number,
   height: number,
@@ -210,6 +201,6 @@ export function clockPage(
     width,
     height,
     note,
-    age === undefined ? undefined : { age, texts },
+    nextUpdate === undefined ? '' : `${texts.updated} ${time}`,
   );
 }

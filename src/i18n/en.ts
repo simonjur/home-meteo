@@ -17,7 +17,7 @@ export const en: Texts = {
   inAnHour: 'In 1 hour',
   airQuality: 'Air quality',
   nightMode: 'Night mode',
-  updated: ['updated ', ' min ago'],
+  updated: 'updated at',
   rainLevels: ['Light', 'Moderate', 'Heavy', 'Storm'],
   day: 'Day',
   night: 'Night',

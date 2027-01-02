@@ -4,8 +4,7 @@ import { FOOTER_HEIGHT, footer } from './footer.ts';
 import { TEXTS } from './i18n/index.ts';
 import { clamp } from './numbers.ts';
 import { DEFAULT_STYLE, STYLES } from './styles.ts';
-import type { Area } from './draw.ts';
-import type { DisplayOptions, Rotation, ScreenState, Viewport } from './types/display.ts';
+import type { DisplayOptions, ScreenState, Viewport } from './types/display.ts';
 
 // Draws the whole display as one SVG, so it scales to any Kindle screen without
 // relying on modern CSS. Everything is black on white for e-ink,
@@ -25,29 +24,7 @@ function boardIndex(count: number, board = 1): number {
   return (((board - 1) % count) + count) % count;
 }
 
-// Place of the age of the data in pixels of an image with the size of the viewport. Undefined during the day.
-export function findAgeArea(svg: string, viewport: Viewport, rotation: Rotation): Area | undefined {
-  const numbers = (pattern: RegExp) =>
-    pattern.exec(svg)?.[1]?.split(' ').map(Number) as [number, number, number, number] | undefined;
-  const area = numbers(/data-area="([^"]+)"/);
-  const viewBox = numbers(/viewBox="([^"]+)"/);
-  if (!area || !viewBox) return undefined;
-  const [x, y, width, height] = area;
-  const [, , across, down] = viewBox; // after the rotation
-  const [left, top, right, bottom] = {
-    0: [x, y, x + width, y + height] as const,
-    90: [across - y - height, x, across - y, x + width] as const,
-    270: [y, down - x - width, y + height, down - x] as const,
-  }[rotation];
-  const scale = Math.min(viewport.width / across, viewport.height / down);
-  const toX = (units: number) => (viewport.width - across * scale) / 2 + units * scale;
-  const toY = (units: number) => (viewport.height - down * scale) / 2 + units * scale;
-  const pixels = { x: Math.floor(toX(left)), y: Math.floor(toY(top)) };
-  return { ...pixels, width: Math.ceil(toX(right)) - pixels.x, height: Math.ceil(toY(bottom)) - pixels.y };
-}
-
-export function renderScreen(screen: ScreenState, viewport = DEFAULT_VIEWPORT, options = DEFAULT_OPTIONS): string {
-  const state = { ...screen, age: screen.nextUpdate === undefined ? undefined : (options.age ?? 0) };
+export function renderScreen(state: ScreenState, viewport = DEFAULT_VIEWPORT, options = DEFAULT_OPTIONS): string {
   const { rotation } = options;
   const style = STYLES[options.style];
   const texts = TEXTS[options.language];
@@ -100,14 +77,6 @@ function show(html) {
     if (oldParts[i].innerHTML !== newParts[i].innerHTML) oldParts[i].innerHTML = newParts[i].innerHTML;
   }
 }
-function getAge() {
-  return Math.round((Date.now() - lastUpdate) / 60000);
-}
-// Only night mode shows the age.
-function showAge() {
-  var element = screenElement.querySelector('.age');
-  if (element) element.textContent = getAge();
-}
 var lastRequest;
 function update() {
   var request = new XMLHttpRequest();
@@ -116,9 +85,7 @@ function update() {
     // A slow answer for the previous board must not replace the current one.
     if (request !== lastRequest) return;
     if (request.status === 200) show(request.responseText);
-    else showAge();
   };
-  request.onerror = request.ontimeout = showAge;
   request.open('GET', 'screen?' + screenElement.getAttribute('data-options') + '&w=' + window.innerWidth + '&h=' + window.innerHeight + '&t=' + Date.now());
   request.timeout = 20000;
   request.send();
@@ -127,9 +94,9 @@ function update() {
 document.body.onclick = function (event) {
   var options = screenElement.getAttribute('data-options');
   var rotation = /rotate=(\\d+)/.exec(options)[1];
-  var isNext = rotation === '90' ? event.clientY > window.innerHeight / 2
-    : rotation === '270' ? event.clientY < window.innerHeight / 2
-    : event.clientX > window.innerWidth / 2;
+  var isNext = event.clientX > window.innerWidth / 2;
+  if (rotation === '90') isNext = event.clientY > window.innerHeight / 2;
+  if (rotation === '270') isNext = event.clientY < window.innerHeight / 2;
   options = options.replace(/board=(-?\\d+)/, function (match, board) {
     return 'board=' + (Number(board) + (isNext ? 1 : -1));
   });
@@ -145,8 +112,7 @@ function clearGhosting() {
 }
 function schedule() {
   setTimeout(function () {
-    if (getAge() >= nextUpdate) update();
-    else showAge();
+    if (Math.round((Date.now() - lastUpdate) / 60000) >= nextUpdate) update();
     if (new Date().getMinutes() === 0 && !nextUpdate) clearGhosting(); // no flashes at night
     schedule();
   }, 60500 - Date.now() % 60000);

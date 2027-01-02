@@ -164,6 +164,23 @@ test('the active board has a black dot', () => {
   expect(dots()).toEqual([]);
 });
 
+test('the bottom line is there only with something to show', () => {
+  const state = {
+    now: new Date(),
+    timeZone: 'UTC',
+    indoor: {},
+    outdoor: {},
+    weather: {},
+    outdoorSource: 'none' as const,
+  };
+  const options = { style: 'tiles', rotation: 0, language: 'en' } as const;
+  const parts = (more: object) => renderScreen(state, undefined, { ...options, ...more }).split('class="part"').length;
+  expect(parts({ board: 1 })).toBe(parts({}) + 1);
+  const battery = { level: 50, charging: false };
+  expect(parts({ battery })).toBe(parts({}) + 1);
+  expect(renderScreen(state, undefined, { ...options, battery })).not.toContain('r="6"'); // no dots
+});
+
 test('page keeps the device status in its update requests', () => {
   const state = {
     now: new Date(),
@@ -229,10 +246,10 @@ test.each(STYLE_NAMES)('%s style draws all boards with and without data', (style
   expect(render(full, -1)).toBe(render(full, 2));
 });
 
-test.each(STYLE_NAMES)('%s style shows night mode and the age of the data', (style) => {
+test.each(STYLE_NAMES)('%s style shows night mode and the time of the update', (style) => {
   const state = {
-    now: new Date(),
-    timeZone: 'UTC',
+    now: new Date('2026-12-30T01:05:40Z'),
+    timeZone: 'Europe/Prague',
     indoor: {},
     outdoor: {},
     weather: {},
@@ -241,21 +258,11 @@ test.each(STYLE_NAMES)('%s style shows night mode and the age of the data', (sty
   const night = { ...state, nextUpdate: 10 };
   const options = { style, rotation: 0, language: 'en', board: 1, battery: { level: 100, charging: true } } as const;
   const landscape = { width: 1448, height: 1072 };
-  const age = (svg: string) => />([^<>]*)<tspan class="age">(\d+)<\/tspan>([^<]*)</.exec(svg)?.slice(1);
-  expect(age(renderScreen(night, undefined, options))).toEqual(['Night mode, updated ', '0', ' min ago']);
-  expect(age(renderScreen(night, undefined, { ...options, board: 2 }))).toEqual(['updated ', '0', ' min ago']); // in the title
-  expect(age(renderScreen(night, landscape, { ...options, age: 7 }))).toEqual([
-    'Night mode, updated ',
-    '7',
-    ' min ago',
-  ]);
-  expect(age(renderScreen(night, landscape, { ...options, language: 'cs', age: 7 }))).toEqual([
-    'Noční režim, obnoveno před ',
-    '7',
-    ' min',
-  ]);
-  expect(age(renderScreen(night, undefined, { style, rotation: 0, language: 'en' }))).toBeDefined(); // also without other status
-  expect(age(renderScreen(state, landscape, { ...options, age: 7 }))).toBeUndefined();
+  expect(renderScreen(night, undefined, options)).toContain('>Night mode, updated at 02:05<');
+  expect(renderScreen(night, landscape, { ...options, language: 'cs' })).toContain('>Noční režim, obnoveno v 02:05<');
+  expect(renderScreen(night, undefined, { ...options, board: 2 })).toContain('>updated at 02:05<'); // in the title
+  expect(renderScreen(night, undefined, { style, rotation: 0, language: 'en' })).toContain('updated at'); // also without other status
+  for (const board of [1, 2]) expect(renderScreen(state, landscape, { ...options, board })).not.toContain('updated at');
   expect(renderScreen(night, undefined, options)).toContain('data-next-update="10"');
   expect(renderScreen(state, undefined, options)).not.toContain('data-next-update');
   expect(renderPage(night, options)).toContain('http-equiv="refresh" content="600"');
