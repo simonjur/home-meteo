@@ -39,35 +39,38 @@ find_fbink() {
   done
 }
 
-# $1 = full: flash the whole screen
+# show <full|partial>: full flashes the whole screen
 show() {
+  local mode="$1"
   FBINK=$(find_fbink)
   if [ -n "$FBINK" ]; then
-    if [ "$1" = full ]; then
+    if [ "$mode" = full ]; then
       "$FBINK" -q -f -g file="$IMAGE"
     else
       "$FBINK" -q -g file="$IMAGE"
     fi
-  elif [ "$1" = full ]; then
+  elif [ "$mode" = full ]; then
     eips -f -g "$IMAGE"
   else
     eips -g "$IMAGE"
   fi
 }
 
-# Draws the age of the data over the shown image. $1, $2: its place in pixels
-show_age() {
+# Draws the age of the data over the shown image.
+show_age() { # show_age <left> <top>, in pixels
+  local left="$1" top="$2"
   FBINK=$(find_fbink)
   if [ -n "$FBINK" ]; then
-    "$FBINK" -q -g file="$AGE_IMAGE",x="$1",y="$2"
+    "$FBINK" -q -g file="$AGE_IMAGE",x="$left",y="$top"
   else
-    eips -g "$AGE_IMAGE" -x "$1" -y "$2"
+    eips -g "$AGE_IMAGE" -x "$left" -y "$top"
   fi
 }
 
 # Value of a header in the last answer of the server.
 header() {
-  tr -d '\r' <"$HEADERS" | awk -v name="$1:" 'tolower($1) == tolower(name) { print $2, $3 }'
+  local name="$1"
+  tr -d '\r' <"$HEADERS" | awk -v name="$name:" 'tolower($1) == tolower(name) { print $2, $3 }'
 }
 
 is_number() {
@@ -111,10 +114,11 @@ image_url() {
 }
 
 # Downloads to a temporary file, so a failed download never replaces a good image.
-update() {
+update() { # update <full|partial>
+  local mode="$1"
   if curl -sSf -m 20 -D "$HEADERS" -o "$IMAGE.new" "$(image_url)"; then
     mv "$IMAGE.new" "$IMAGE"
-    show "$1"
+    show "$mode"
     updated_at=$(date +%s)
     next_update=$(header X-Next-Update)
     next_update=${next_update% }
@@ -142,8 +146,9 @@ is_update_due() {
   [ $(($(date +%s) - updated_at + 30)) -ge "$next_update" ]
 }
 
-keep_awake() {
-  lipc-set-prop com.lab126.powerd preventScreenSaver "$1"
+keep_awake() { # keep_awake <1|0>
+  local is_on="$1"
+  lipc-set-prop com.lab126.powerd preventScreenSaver "$is_on"
 }
 
 is_running() {
@@ -182,27 +187,29 @@ keep_touch() {
   touch_pid=$!
 }
 
-# $1, $2: where the touch started, $5: duration
-handle_touch() {
-  is_number "$1" && is_number "$2" && is_number "$5" || return
-  if [ "$5" -ge "$HOLD_TO_EXIT" ]; then
+# The touch program also reports where the touch ended, which is not used.
+handle_touch() { # handle_touch <start x> <start y> <end x> <end y> <milliseconds>
+  local start_x="$1" start_y="$2" held="$5"
+  is_number "$start_x" && is_number "$start_y" && is_number "$held" || return
+  if [ "$held" -ge "$HOLD_TO_EXIT" ]; then
     echo "$(date) ended by a long touch"
     finish home
   fi
   # The right half of the content is the lower or upper half of the screen when rotated.
   case "$URL" in
-    *rotate=90*) [ "$2" -ge $((SCREEN_HEIGHT / 2)) ] ;;
-    *rotate=270*) [ "$2" -lt $((SCREEN_HEIGHT / 2)) ] ;;
-    *) [ "$1" -ge $((SCREEN_WIDTH / 2)) ] ;;
+    *rotate=90*) [ "$start_y" -ge $((SCREEN_HEIGHT / 2)) ] ;;
+    *rotate=270*) [ "$start_y" -lt $((SCREEN_HEIGHT / 2)) ] ;;
+    *) [ "$start_x" -ge $((SCREEN_WIDTH / 2)) ] ;;
   esac && board=$((board + 1)) || board=$((board - 1))
   touched_at=$(date +%s)
 }
 
 # Waits the given seconds. Returns 0 if the board was changed by a touch.
 wait_for_touch() {
-  deadline=$(($(date +%s) + $1))
+  local seconds="$1"
+  deadline=$(($(date +%s) + seconds))
   # shellcheck disable=SC3045 # BusyBox knows read -t
-  if [ -n "$board" ] && read -r -t "$1" x y end_x end_y duration <&3; then
+  if [ -n "$board" ] && read -r -t "$seconds" x y end_x end_y duration <&3; then
     handle_touch "$x" "$y" "$end_x" "$end_y" "$duration"
     return 0
   fi
@@ -215,12 +222,13 @@ wait_for_touch() {
   return 1
 }
 
-# $1 = home: also open the home screen of the Kindle
+# finish home: also open the home screen of the Kindle
 finish() {
+  local next="$1"
   if [ -n "$touch_pid" ]; then kill "$touch_pid" 2>/dev/null; fi
   keep_awake 0
   rm -f "$PID_FILE" "$TOUCH_PIPE" "$TOUCH_PROGRAM"
-  if [ "$1" = home ]; then lipc-set-prop com.lab126.appmgrd start app://com.lab126.booklet.home; fi
+  if [ "$next" = home ]; then lipc-set-prop com.lab126.appmgrd start app://com.lab126.booklet.home; fi
   exit 0
 }
 

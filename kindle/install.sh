@@ -40,9 +40,9 @@ connect() {
 remote() { "${SSH[@]}" "$KINDLE" sh -s -- "$@"; }
 
 ask() { # ask <question> <default>
-  local answer
-  read -r -p "$1 [$2]: " answer || true
-  echo "${answer:-$2}"
+  local question="$1" default="$2" answer
+  read -r -p "$question [$default]: " answer || true
+  echo "${answer:-$default}"
 }
 
 # The remote scripts run in the simple shell of the Kindle, which has no [[.
