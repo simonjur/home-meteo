@@ -123,7 +123,7 @@ export function createApp({ language, timeZone, night, getWeather, getSensors, g
     const sensor = SENSORS.get(path);
     if (request.method === 'POST' && sensor) return saveReading(sensor, request);
     const page = request.method === 'GET' ? pages.get(path) : undefined;
-    return page ? page(new URLSearchParams(search)) : NOT_FOUND;
+    return typeof page === 'function' ? page(new URLSearchParams(search)) : NOT_FOUND;
   }
 
   return http.createServer(async (request, response) => {
