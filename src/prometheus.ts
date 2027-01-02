@@ -41,7 +41,7 @@ export function parseHistory(
   step = HISTORY_STEP,
   points = HISTORY_POINTS,
 ): History {
-  const history: History = Array<null>(points).fill(null);
+  const history: History = new Array<null>(points).fill(null);
   for (const [time, text] of response.data.result[0]?.values ?? []) {
     const index = Math.round((time - start) / step);
     const value = Number(text);

@@ -38,7 +38,7 @@ export function buildState({
   let { pressure, history } = weather;
   if (sensors.pressure !== undefined) {
     history = fillHistory(
-      sensors.pressureHistory ?? Array<null>(9).fill(null),
+      sensors.pressureHistory ?? new Array<null>(9).fill(null),
       sensors.pressure,
       history ?? [],
       pressure ?? sensors.pressure,

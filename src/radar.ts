@@ -114,7 +114,7 @@ export function readTar(archive: Buffer, nameEnd: string): Buffer | undefined {
         .toString('latin1', offset + start, offset + start + length)
         .split('\0', 1)[0]!
         .trim();
-    const size = parseInt(field(124, 12) || '0', 8);
+    const size = Number.parseInt(field(124, 12) || '0', 8);
     if (!(size >= 0)) throw new Error('broken TAR archive');
     if (field(0, 100).endsWith(nameEnd)) return archive.subarray(offset + 512, offset + 512 + size);
     offset += 512 + Math.ceil(size / 512) * 512;
@@ -124,7 +124,7 @@ export function readTar(archive: Buffer, nameEnd: string): Buffer | undefined {
 
 // Neighbors of the same level in a row are joined into one rectangle.
 export function toRadarImage(levelAt: (x: number, y: number) => number): RadarImage {
-  const paths = Array<string>(LEVELS).fill('');
+  const paths = new Array<string>(LEVELS).fill('');
   for (let y = 0; y < HEIGHT; y += 1) {
     for (let x = 0; x < WIDTH;) {
       const level = levelAt(x, y);

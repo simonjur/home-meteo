@@ -42,7 +42,7 @@ test('fills missing sensor pressure history from the shifted online history', ()
   expect(sensor).toEqual([null, null, null, null, null, null, null, 975, 976]);
   const online = [980, 979, 978, 977, 976, null, 974, 973, 974];
   expect(fillHistory(sensor, 976, online, 974)).toEqual([982, 981, 980, 979, 978, null, 976, 975, 976]);
-  expect(parseHistory({ data: { result: [] } }, start)).toEqual(Array(9).fill(null));
+  expect(parseHistory({ data: { result: [] } }, start)).toEqual(new Array(9).fill(null));
 });
 
 const OPTIONS = { url: 'http://prometheus/', indoorTemperature: 'in_t', outdoorTemperature: 'out_t', pressure: 'hpa' };
@@ -67,8 +67,8 @@ test('reads every configured value and its history', async () => {
     outdoorMin: 1,
     outdoorMax: 1,
     pressure: 970,
-    pressureHistory: [...Array(8).fill(null), 7],
-    temperatureHistory: [...Array(48).fill(null), 7],
+    pressureHistory: [...new Array(8).fill(null), 7],
+    temperatureHistory: [...new Array(48).fill(null), 7],
     humidityHistory: undefined,
   });
   // A slash at the end of the address is not doubled, and values without a query are not asked for.
@@ -121,7 +121,7 @@ test('reads the configured kinds of dust', async () => {
   expect(getSensors()).toEqual({ air: { pm1: empty, pm25: empty, pm10: empty } }); // the board stays without data
   await vi.advanceTimersByTimeAsync(0);
   expect(getSensors()).toEqual({
-    air: { pm1: empty, pm25: { value: 12, history: [...Array(55).fill(null), 7.5] }, pm10: empty },
+    air: { pm1: empty, pm25: { value: 12, history: [...new Array(55).fill(null), 7.5] }, pm10: empty },
   });
   expect(urls).toHaveLength(2);
   // Averages of whole periods of 3 hours; the last one ends at 15:00.
@@ -199,7 +199,7 @@ test('has the humidity history only while the current humidity is known', async 
   });
   const getSensors = startPrometheus({ url: 'http://prometheus', outdoorHumidity: 'out_h' });
   await vi.advanceTimersByTimeAsync(0);
-  expect(getSensors()).toMatchObject({ outdoorHumidity: 65, humidityHistory: [...Array(48).fill(null), 60] });
+  expect(getSensors()).toMatchObject({ outdoorHumidity: 65, humidityHistory: [...new Array(48).fill(null), 60] });
   isDown = true;
   await vi.advanceTimersByTimeAsync(10 * MINUTE);
   expect(getSensors().humidityHistory).toBeUndefined();

@@ -35,13 +35,16 @@ test('takes only the missing values from the online weather', () => {
 
 test('shifts the online pressure history to the sensor', () => {
   const online = { ...weather, pressure: 1010, history: [1000, 1001, 1002, 1003, 1004, 1005, 1006, 1007, 1010] };
-  const pressureHistory = [...Array<null>(7).fill(null), 965, 966];
+  const pressureHistory = [...new Array<null>(7).fill(null), 965, 966];
   expect(buildState({ ...none, weather: online, sensors: { pressure: 970, pressureHistory } }).weather).toMatchObject({
     pressure: 970,
     history: [960, 961, 962, 963, 964, 965, 966, 965, 970],
   });
   // Without the online weather only the sensor remains.
-  expect(buildState({ ...none, sensors: { pressure: 970 } }).weather.history).toEqual([...Array(8).fill(null), 970]);
+  expect(buildState({ ...none, sensors: { pressure: 970 } }).weather.history).toEqual([
+    ...new Array(8).fill(null),
+    970,
+  ]);
 });
 
 test('works without any data', () => {

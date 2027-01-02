@@ -8,7 +8,7 @@ import type { Dust } from '../src/types/prometheus.ts';
 // 13:34 in Prague. The charts end at 15:00 UTC, which is 16:00 in Prague.
 const NOW = new Date('2026-12-30T12:34:00Z');
 const none: Dust = { value: undefined, history: [] };
-const bars = (...values: (number | null)[]) => [...Array<null>(56 - values.length).fill(null), ...values];
+const bars = (...values: (number | null)[]) => [...new Array<null>(56 - values.length).fill(null), ...values];
 
 interface Options {
   pm1?: Dust;
