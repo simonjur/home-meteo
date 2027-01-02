@@ -167,16 +167,14 @@ function radarBoard(
     const drawing =
       part.back + radarMap(style, region, image, weather.location, mapArea, `map-${index}`, texts.sources.none);
     // The license requires the author.
-    const credit = index
-      ? ''
-      : label(
-          style,
-          'Data: ČHMÚ, CC BY 4.0',
-          part.x + part.width - (isBar ? 8 : 0),
-          isBar ? part.y + part.height - 10 : part.y + 32,
-          style.labelSize * 0.6,
-          { anchor: 'end', outline: isBar ? '#fff' : undefined },
-        );
+    const creditPlace = isBar
+      ? { x: part.x + part.width - 8, y: part.y + part.height - 10, outline: '#fff' }
+      : { x: part.x + part.width, y: part.y + 32, outline: undefined };
+    const creditText = label(style, 'Data: ČHMÚ, CC BY 4.0', creditPlace.x, creditPlace.y, style.labelSize * 0.6, {
+      anchor: 'end',
+      outline: creditPlace.outline,
+    });
+    const credit = index ? '' : creditText;
     if (!isBar) return drawing + label(style, name + time, part.x, part.y + 33, style.labelSize) + credit;
     const tagWidth = textWidth(name + time, 24, style.family, style.valueWeight) + 24;
     return (

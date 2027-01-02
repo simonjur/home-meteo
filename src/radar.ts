@@ -82,6 +82,9 @@ const FILTERS: ((left: number, up: number, upLeft: number) => number)[] = [
   paeth,
 ];
 
+// Outside of the image, pixels count as 0.
+const pixelAt = (pixels: Uint8Array, x: number, y: number) => (x < 0 || y < 0 ? 0 : pixels[y * WIDTH + x]!);
+
 // Color numbers of an 8-bit PNG with a palette, the only kind CHMI publishes.
 export function decodePng(file: Buffer): Uint8Array {
   const rowLength = WIDTH + 1; // each row starts with its filter
@@ -94,9 +97,9 @@ export function decodePng(file: Buffer): Uint8Array {
     if (!predict) throw new Error('unknown PNG filter');
     for (let x = 0; x < WIDTH; x += 1) {
       const index = y * WIDTH + x;
-      const left = x ? pixels[index - 1]! : 0;
-      const up = y ? pixels[index - WIDTH]! : 0;
-      const upLeft = x && y ? pixels[index - WIDTH - 1]! : 0;
+      const left = pixelAt(pixels, x - 1, y);
+      const up = pixelAt(pixels, x, y - 1);
+      const upLeft = pixelAt(pixels, x - 1, y - 1);
       pixels[index] = rows[y * rowLength + 1 + x]! + predict(left, up, upLeft);
     }
   }

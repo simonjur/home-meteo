@@ -27,11 +27,12 @@ function networkStatus(style: Style, { ip, wifi }: Network, right: number, y: nu
   const active = Math.ceil((wifi ?? 0) / 20);
   // Inactive bars are only a short base line, which stays readable on e-ink.
   const barHeight = (index: number) => (index < active ? 5 + index * 2.5 : 2);
+  const ipRight = right - (wifi === undefined ? 0 : 42);
   const bars = wifi === undefined ? [] : [0, 1, 2, 3, 4].map(barHeight);
   return (
     bars
       .map((height, index) => `<rect x="${right - 33 + index * 7}" y="${y - height}" width="5" height="${height}"/>`)
-      .join('') + (ip ? label(style, ip, right - (bars.length ? 42 : 0), y, size, { anchor: 'end' }) : '')
+      .join('') + (ip ? label(style, ip, ipRight, y, size, { anchor: 'end' }) : '')
   );
 }
 
