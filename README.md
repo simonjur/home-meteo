@@ -13,15 +13,14 @@ A small TypeScript server that shows a black and white weather station on a Kind
 > - It is a hobby project without any warranty. Read the code before you rely on it.
 > - The author created it for their own specific needs. The code is **not** meant to be used in any production codebase or anywhere outside a homelab.
 
-
 ## Screenshots
 
 All boards with sample data, in the styles `tiles`, `poster` and `timetable`:
 
-| Weather | Outdoor | Forecast | Local radar | Radar of Czechia | Air quality |
-| --- | --- | --- | --- | --- | --- |
-| ![Weather board, tiles style](tests/layout/expected/portrait-en-tiles-weather.png) | ![Outdoor board, tiles style](tests/layout/expected/portrait-en-tiles-outdoor.png) | ![Forecast board, tiles style](tests/layout/expected/portrait-en-tiles-forecast.png) | ![Radar board, tiles style](tests/layout/expected/portrait-en-tiles-radar.png) | ![Radar board of Czechia, tiles style](tests/layout/expected/portrait-en-tiles-radar-country.png) | ![Air quality board, tiles style](tests/layout/expected/portrait-en-tiles-air.png) |
-| ![Weather board, poster style](tests/layout/expected/portrait-en-poster-weather.png) | ![Outdoor board, poster style](tests/layout/expected/portrait-en-poster-outdoor.png) | ![Forecast board, poster style](tests/layout/expected/portrait-en-poster-forecast.png) | ![Radar board, poster style](tests/layout/expected/portrait-en-poster-radar.png) | ![Radar board of Czechia, poster style](tests/layout/expected/portrait-en-poster-radar-country.png) | ![Air quality board, poster style](tests/layout/expected/portrait-en-poster-air.png) |
+| Weather                                                                                    | Outdoor                                                                                    | Forecast                                                                                     | Local radar                                                                            | Radar of Czechia                                                                                          | Air quality                                                                                |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| ![Weather board, tiles style](tests/layout/expected/portrait-en-tiles-weather.png)         | ![Outdoor board, tiles style](tests/layout/expected/portrait-en-tiles-outdoor.png)         | ![Forecast board, tiles style](tests/layout/expected/portrait-en-tiles-forecast.png)         | ![Radar board, tiles style](tests/layout/expected/portrait-en-tiles-radar.png)         | ![Radar board of Czechia, tiles style](tests/layout/expected/portrait-en-tiles-radar-country.png)         | ![Air quality board, tiles style](tests/layout/expected/portrait-en-tiles-air.png)         |
+| ![Weather board, poster style](tests/layout/expected/portrait-en-poster-weather.png)       | ![Outdoor board, poster style](tests/layout/expected/portrait-en-poster-outdoor.png)       | ![Forecast board, poster style](tests/layout/expected/portrait-en-poster-forecast.png)       | ![Radar board, poster style](tests/layout/expected/portrait-en-poster-radar.png)       | ![Radar board of Czechia, poster style](tests/layout/expected/portrait-en-poster-radar-country.png)       | ![Air quality board, poster style](tests/layout/expected/portrait-en-poster-air.png)       |
 | ![Weather board, timetable style](tests/layout/expected/portrait-en-timetable-weather.png) | ![Outdoor board, timetable style](tests/layout/expected/portrait-en-timetable-outdoor.png) | ![Forecast board, timetable style](tests/layout/expected/portrait-en-timetable-forecast.png) | ![Radar board, timetable style](tests/layout/expected/portrait-en-timetable-radar.png) | ![Radar board of Czechia, timetable style](tests/layout/expected/portrait-en-timetable-radar-country.png) | ![Air quality board, timetable style](tests/layout/expected/portrait-en-timetable-air.png) |
 
 ## Run
@@ -51,19 +50,19 @@ docker run -d --name meteo --restart unless-stopped -p 3000:3000 \
 
 Then open `http://<server-ip>:3000/` on the Kindle. Without Docker: `npm start`, which reads the same `.env` file. Real environment variables take precedence over it.
 
-| Variable | Meaning |
-| --- | --- |
-| `CITY`, `COUNTRY` | Location for online weather from [Open-Meteo](https://open-meteo.com/), default `Litomyšl`, `CZ` (two-letter country code) |
-| `LATITUDE`, `LONGITUDE` | Optional exact location, used instead of the city |
-| `TZ` | Time zone of the clock, default `Europe/Prague` |
-| `NIGHT_MODE` | `on` for [night mode](#night-mode), default `off` |
-| `NIGHT_START`, `NIGHT_END` | Times at which the night begins and ends, default `22:00` and `6:00`. The same time twice means always |
-| `NIGHT_INTERVAL` | Minutes between updates at night, 1 to 60, default `10` |
-| `LANGUAGE` | Language of the display: `en` (default) or `cs` (Czech) |
-| `PORT` | Listening port, default `3000`. With Docker Compose, the port on the host |
-| `PROMETHEUS_URL` | Optional Prometheus server without login, for example `http://192.168.1.10:9090` |
-| `PROM_IN_TEMPERATURE`, `PROM_IN_HUMIDITY`, `PROM_OUT_TEMPERATURE`, `PROM_OUT_HUMIDITY`, `PROM_PRESSURE` | PromQL query for each value, in °C, % and hPa |
-| `PROM_AIR_PM1`, `PROM_AIR_PM2_5`, `PROM_AIR_PM10` | PromQL queries for fine dust in µg/m³. With at least one of them there is an air quality board |
+| Variable                                                                                                | Meaning                                                                                                                    |
+| ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `CITY`, `COUNTRY`                                                                                       | Location for online weather from [Open-Meteo](https://open-meteo.com/), default `Litomyšl`, `CZ` (two-letter country code) |
+| `LATITUDE`, `LONGITUDE`                                                                                 | Optional exact location, used instead of the city                                                                          |
+| `TZ`                                                                                                    | Time zone of the clock, default `Europe/Prague`                                                                            |
+| `NIGHT_MODE`                                                                                            | `on` for [night mode](#night-mode), default `off`                                                                          |
+| `NIGHT_START`, `NIGHT_END`                                                                              | Times at which the night begins and ends, default `22:00` and `6:00`. The same time twice means always                     |
+| `NIGHT_INTERVAL`                                                                                        | Minutes between updates at night, 1 to 60, default `10`                                                                    |
+| `LANGUAGE`                                                                                              | Language of the display: `en` (default) or `cs` (Czech)                                                                    |
+| `PORT`                                                                                                  | Listening port, default `3000`. With Docker Compose, the port on the host                                                  |
+| `PROMETHEUS_URL`                                                                                        | Optional Prometheus server without login, for example `http://192.168.1.10:9090`                                           |
+| `PROM_IN_TEMPERATURE`, `PROM_IN_HUMIDITY`, `PROM_OUT_TEMPERATURE`, `PROM_OUT_HUMIDITY`, `PROM_PRESSURE` | PromQL query for each value, in °C, % and hPa                                                                              |
+| `PROM_AIR_PM1`, `PROM_AIR_PM2_5`, `PROM_AIR_PM10`                                                       | PromQL queries for fine dust in µg/m³. With at least one of them there is an air quality board                             |
 
 ## Kindle
 
@@ -109,15 +108,15 @@ The layout switches to two columns when the browser window is wider than it is t
 
 `/screen.png` returns the display as an 8-bit grayscale PNG, for a [jailbroken Kindle](https://kindlemodding.org/jailbreaking/Vera/) or any other e-ink device that shows images. The default size is the full Kindle 11 screen, 1072 x 1448.
 
-| Parameter | Meaning |
-| --- | --- |
-| `style` | `tiles` (default), `poster` or `timetable` |
-| `rotate` | `90` or `270` for landscape content |
-| `board` | `1` to `6`, also draws the dots. Without it, the weather board without dots |
-| `w`, `h` | Image size in pixels, 100 to 4000 each |
-| `age` | Minutes since the last update, shown in night mode, default `0` |
-| `battery`, `charging` | Battery level in percent, and `1` while charging. The Kindle script adds them by itself |
-| `ip`, `wifi` | IP address and Wi-Fi signal in percent, shown in the bottom line; the signal is drawn as bars. Also added by the Kindle script |
+| Parameter             | Meaning                                                                                                                        |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `style`               | `tiles` (default), `poster` or `timetable`                                                                                     |
+| `rotate`              | `90` or `270` for landscape content                                                                                            |
+| `board`               | `1` to `6`, also draws the dots. Without it, the weather board without dots                                                    |
+| `w`, `h`              | Image size in pixels, 100 to 4000 each                                                                                         |
+| `age`                 | Minutes since the last update, shown in night mode, default `0`                                                                |
+| `battery`, `charging` | Battery level in percent, and `1` while charging. The Kindle script adds them by itself                                        |
+| `ip`, `wifi`          | IP address and Wi-Fi signal in percent, shown in the bottom line; the signal is drawn as bars. Also added by the Kindle script |
 
 For example: `http://<server-ip>:3000/screen.png?style=tiles&rotate=90`
 
@@ -191,6 +190,7 @@ Requires Node.js 24 or newer, which runs TypeScript directly, so there is no bui
 npm install
 npm run typecheck
 npm run lint
+npm run format
 npm test
 ```
 

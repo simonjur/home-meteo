@@ -35,7 +35,12 @@ export function parseValue(response: QueryResponse): number | undefined {
   return Number.isFinite(value) ? value : undefined;
 }
 
-export function parseHistory(response: RangeResponse, start: number, step = HISTORY_STEP, points = HISTORY_POINTS): History {
+export function parseHistory(
+  response: RangeResponse,
+  start: number,
+  step = HISTORY_STEP,
+  points = HISTORY_POINTS,
+): History {
   const history: History = Array<null>(points).fill(null);
   for (const [time, text] of response.data.result[0]?.values ?? []) {
     const index = Math.round((time - start) / step);
@@ -79,7 +84,7 @@ export function startPrometheus(options: PrometheusOptions): () => Partial<Prome
       signal: AbortSignal.timeout(10000),
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return await response.json() as T;
+    return (await response.json()) as T;
   }
 
   const logFailure = (name: string, error: unknown) =>
@@ -95,12 +100,26 @@ export function startPrometheus(options: PrometheusOptions): () => Partial<Prome
     }
   }
 
-  async function updateHistory(name: HistoryName | DustName, query: string, step: number, points: number, end = Math.floor(Date.now() / 1000)): Promise<void> {
+  async function updateHistory(
+    name: HistoryName | DustName,
+    query: string,
+    step: number,
+    points: number,
+    end = Math.floor(Date.now() / 1000),
+  ): Promise<void> {
     const start = end - (points - 1) * step;
     try {
-      histories[name] = parseHistory(await getJson<RangeResponse>('query_range', {
-        query, start: String(start), end: String(end), step: String(step),
-      }), start, step, points);
+      histories[name] = parseHistory(
+        await getJson<RangeResponse>('query_range', {
+          query,
+          start: String(start),
+          end: String(end),
+          step: String(step),
+        }),
+        start,
+        step,
+        points,
+      );
     } catch (error) {
       logFailure(name, error);
     }
@@ -114,7 +133,13 @@ export function startPrometheus(options: PrometheusOptions): () => Partial<Prome
       options.outdoorHumidity && updateHistory('humidityHistory', options.outdoorHumidity, CHART_STEP, CHART_POINTS),
       ...dust.flatMap(([name, query]) => [
         update(name, query),
-        updateHistory(name, `avg_over_time((${query})[${DUST_STEP}s:5m])`, DUST_STEP, DUST_POINTS, dustEnd(Date.now()) / 1000),
+        updateHistory(
+          name,
+          `avg_over_time((${query})[${DUST_STEP}s:5m])`,
+          DUST_STEP,
+          DUST_POINTS,
+          dustEnd(Date.now()) / 1000,
+        ),
       ]),
     ]);
     setTimeout(refresh, REFRESH_MS).unref();

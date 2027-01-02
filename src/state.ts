@@ -24,11 +24,25 @@ function findSource(outdoor: Reading | null, sensors: Partial<PrometheusValues>,
 }
 
 // Each value uses the best available source: posted reading, Prometheus, online weather.
-export function buildState({ now, timeZone, nextUpdate, weather: online, sensors, radar, indoor, outdoor }: Sources): ScreenState {
+export function buildState({
+  now,
+  timeZone,
+  nextUpdate,
+  weather: online,
+  sensors,
+  radar,
+  indoor,
+  outdoor,
+}: Sources): ScreenState {
   const weather: Partial<Weather> = online ?? {};
   let { pressure, history } = weather;
   if (sensors.pressure !== undefined) {
-    history = fillHistory(sensors.pressureHistory ?? Array<null>(9).fill(null), sensors.pressure, history ?? [], pressure ?? sensors.pressure);
+    history = fillHistory(
+      sensors.pressureHistory ?? Array<null>(9).fill(null),
+      sensors.pressure,
+      history ?? [],
+      pressure ?? sensors.pressure,
+    );
     pressure = sensors.pressure;
     history[history.length - 1] = pressure;
   }

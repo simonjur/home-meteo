@@ -13,13 +13,36 @@ vi.mock('../src/weather.ts', { spy: true });
 
 beforeEach(() => {
   vi.resetModules();
-  for (const name of ['CITY', 'COUNTRY', 'LATITUDE', 'LONGITUDE', 'TZ', 'PORT', 'PROMETHEUS_URL', 'PROM_OUT_TEMPERATURE', 'PROM_AIR_PM1', 'PROM_AIR_PM2_5', 'PROM_AIR_PM10', 'NIGHT_MODE', 'NIGHT_START', 'NIGHT_END', 'NIGHT_INTERVAL']) vi.stubEnv(name, undefined);
+  for (const name of [
+    'CITY',
+    'COUNTRY',
+    'LATITUDE',
+    'LONGITUDE',
+    'TZ',
+    'PORT',
+    'PROMETHEUS_URL',
+    'PROM_OUT_TEMPERATURE',
+    'PROM_AIR_PM1',
+    'PROM_AIR_PM2_5',
+    'PROM_AIR_PM10',
+    'NIGHT_MODE',
+    'NIGHT_START',
+    'NIGHT_END',
+    'NIGHT_INTERVAL',
+  ])
+    vi.stubEnv(name, undefined);
   vi.spyOn(process, 'loadEnvFile').mockImplementation(() => {});
   vi.spyOn(process, 'on').mockReturnValue(process);
   vi.spyOn(http.Server.prototype, 'listen').mockReturnThis();
-  vi.mocked(startWeather).mockReset().mockReturnValue(() => null);
-  vi.mocked(startPrometheus).mockReset().mockReturnValue(() => ({}));
-  vi.mocked(startRadar).mockReset().mockReturnValue(() => null);
+  vi.mocked(startWeather)
+    .mockReset()
+    .mockReturnValue(() => null);
+  vi.mocked(startPrometheus)
+    .mockReset()
+    .mockReturnValue(() => ({}));
+  vi.mocked(startRadar)
+    .mockReset()
+    .mockReturnValue(() => null);
 });
 
 afterEach(() => {
@@ -29,7 +52,12 @@ afterEach(() => {
 
 test('starts with defaults and without Prometheus', async () => {
   await import('../src/server.ts');
-  expect(startWeather).toHaveBeenCalledWith({ provider: { load: expect.any(Function) }, city: 'Litomyšl', country: 'CZ', timeZone: 'Europe/Prague' });
+  expect(startWeather).toHaveBeenCalledWith({
+    provider: { load: expect.any(Function) },
+    city: 'Litomyšl',
+    country: 'CZ',
+    timeZone: 'Europe/Prague',
+  });
   expect(startRadar).toHaveBeenCalled();
   expect(startPrometheus).not.toHaveBeenCalled();
   expect(http.Server.prototype.listen).toHaveBeenCalledWith(3000, expect.any(Function));
@@ -46,7 +74,13 @@ test('passes the configuration on and has no radar outside Czechia', async () =>
   vi.stubEnv('PROM_AIR_PM10', 'c');
   await import('../src/server.ts');
   expect(startWeather).toHaveBeenCalledWith(expect.objectContaining({ city: 'Berlin', country: 'DE' }));
-  expect(startPrometheus).toHaveBeenCalledWith(expect.objectContaining({ url: 'http://prometheus', outdoorTemperature: 'out_t', dust: { pm1: 'a', pm25: 'b', pm10: 'c' } }));
+  expect(startPrometheus).toHaveBeenCalledWith(
+    expect.objectContaining({
+      url: 'http://prometheus',
+      outdoorTemperature: 'out_t',
+      dust: { pm1: 'a', pm25: 'b', pm10: 'c' },
+    }),
+  );
   expect(startRadar).not.toHaveBeenCalled();
   expect(http.Server.prototype.listen).toHaveBeenCalledWith('8080', expect.any(Function));
 });
@@ -60,5 +94,7 @@ test('reads the night mode', async () => {
   vi.stubEnv('NIGHT_END', '5:30');
   vi.stubEnv('NIGHT_INTERVAL', '15');
   await import('../src/server.ts');
-  expect(createApp).toHaveBeenLastCalledWith(expect.objectContaining({ night: { start: 1380, end: 330, interval: 15 } }));
+  expect(createApp).toHaveBeenLastCalledWith(
+    expect.objectContaining({ night: { start: 1380, end: 330, interval: 15 } }),
+  );
 });

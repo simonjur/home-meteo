@@ -1,6 +1,6 @@
 # Agent instructions
 
-After any code change, run the tests, the type check and the linter. All must pass before the change is finished or committed:
+After any change, format the files with `npm run format`. After any code change, also run the tests, the type check and the linter. All must pass before the change is finished or committed:
 
 ```sh
 npm test

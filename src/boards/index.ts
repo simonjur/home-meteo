@@ -14,7 +14,9 @@ type Board = (state: ScreenState, width: number, height: number, style: Style, t
 // The boards in the order in which taps show them.
 export function getBoards(state: ScreenState): Board[] {
   return [
-    weatherBoard, outdoorBoard, forecastBoard,
+    weatherBoard,
+    outdoorBoard,
+    forecastBoard,
     ...(state.radar === undefined ? [] : [localRadarBoard, countryRadarBoard]),
     ...(state.air ? [airBoard] : []),
   ];

@@ -53,7 +53,11 @@ export function renderPng(state: ScreenState, viewport = KINDLE_SCREEN, options?
 }
 
 // Only the age of the data in the same image, and its place there. Undefined during the day.
-export function renderAgePng(state: ScreenState, viewport = KINDLE_SCREEN, options: DisplayOptions): { png: Buffer; area: Area } | undefined {
+export function renderAgePng(
+  state: ScreenState,
+  viewport = KINDLE_SCREEN,
+  options: DisplayOptions,
+): { png: Buffer; area: Area } | undefined {
   const svg = renderScreen(state, viewport, options);
   const area = findAgeArea(svg, viewport, options.rotation);
   return area && { png: draw(svg, viewport, area), area };

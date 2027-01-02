@@ -27,7 +27,8 @@ function boardIndex(count: number, board = 1): number {
 
 // Place of the age of the data in pixels of an image with the size of the viewport. Undefined during the day.
 export function findAgeArea(svg: string, viewport: Viewport, rotation: Rotation): Area | undefined {
-  const numbers = (pattern: RegExp) => pattern.exec(svg)?.[1]?.split(' ').map(Number) as [number, number, number, number] | undefined;
+  const numbers = (pattern: RegExp) =>
+    pattern.exec(svg)?.[1]?.split(' ').map(Number) as [number, number, number, number] | undefined;
   const area = numbers(/data-area="([^"]+)"/);
   const viewBox = numbers(/viewBox="([^"]+)"/);
   if (!area || !viewBox) return undefined;
@@ -46,7 +47,7 @@ export function findAgeArea(svg: string, viewport: Viewport, rotation: Rotation)
 }
 
 export function renderScreen(screen: ScreenState, viewport = DEFAULT_VIEWPORT, options = DEFAULT_OPTIONS): string {
-  const state = { ...screen, age: screen.nextUpdate === undefined ? undefined : options.age ?? 0 };
+  const state = { ...screen, age: screen.nextUpdate === undefined ? undefined : (options.age ?? 0) };
   const { rotation } = options;
   const style = STYLES[options.style];
   const texts = TEXTS[options.language];

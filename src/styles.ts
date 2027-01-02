@@ -18,8 +18,18 @@ export interface Style {
 
 // Gray tiles; the most important one is black.
 const tiles: Style = {
-  family: 'Inter', labelWeight: 700, valueWeight: 800, capHeight: 0.727, labelSize: 26, title: 'tile', hasTiles: true,
-  lineWidth: 0, hasSolidIcons: false, hasSparkline: true, hasColumnTitles: false, humidityScale: 0.5,
+  family: 'Inter',
+  labelWeight: 700,
+  valueWeight: 800,
+  capHeight: 0.727,
+  labelSize: 26,
+  title: 'tile',
+  hasTiles: true,
+  lineWidth: 0,
+  hasSolidIcons: false,
+  hasSparkline: true,
+  hasColumnTitles: false,
+  humidityScale: 0.5,
 };
 
 // Black title bar and very large digits between thick lines.
@@ -27,8 +37,18 @@ const poster: Style = { ...tiles, title: 'bar', hasTiles: false, lineWidth: 5, h
 
 // Narrow letters, which leave room for the tallest digits.
 const timetable: Style = {
-  family: 'Barlow Condensed', labelWeight: 600, valueWeight: 700, capHeight: 0.7, labelSize: 32, title: 'line', hasTiles: false,
-  lineWidth: 3, hasSolidIcons: true, hasSparkline: false, hasColumnTitles: true, humidityScale: 1,
+  family: 'Barlow Condensed',
+  labelWeight: 600,
+  valueWeight: 700,
+  capHeight: 0.7,
+  labelSize: 32,
+  title: 'line',
+  hasTiles: false,
+  lineWidth: 3,
+  hasSolidIcons: true,
+  hasSparkline: false,
+  hasColumnTitles: true,
+  humidityScale: 1,
 };
 
 export const STYLES = { tiles, poster, timetable };

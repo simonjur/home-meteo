@@ -48,7 +48,15 @@ const COUNTRY: Region = {
 };
 
 // A map without rain or cities would look like dry weather, so missing data is a text.
-function radarMap(style: Style, { map, cities }: Region, image: RadarImage | undefined, location: Coordinates | undefined, area: Area, id: string, noData: string): string {
+function radarMap(
+  style: Style,
+  { map, cities }: Region,
+  image: RadarImage | undefined,
+  location: Coordinates | undefined,
+  area: Area,
+  id: string,
+  noData: string,
+): string {
   const { width } = area;
   const scale = Math.min(width / map.width, area.height / map.minHeight);
   const height = Math.min(area.height, map.maxHeight * scale);
@@ -61,8 +69,15 @@ function radarMap(style: Style, { map, cities }: Region, image: RadarImage | und
 
   const rain = (image ?? []).map((path, level) => `<path d="${path}" fill="${RAIN_COLORS[level]}"/>`).join('');
   // The white line below keeps the border readable on dark rain.
-  const border = [['#fff', 8], ['#000', 3.5]].map(([color, thickness]) =>
-    `<path d="${CZECHIA}" fill="none" stroke="${color}" stroke-width="${(Number(thickness) / scale).toFixed(2)}" stroke-linejoin="round"/>`).join('');
+  const border = [
+    ['#fff', 8],
+    ['#000', 3.5],
+  ]
+    .map(
+      ([color, thickness]) =>
+        `<path d="${CZECHIA}" fill="none" stroke="${color}" stroke-width="${(Number(thickness) / scale).toFixed(2)}" stroke-linejoin="round"/>`,
+    )
+    .join('');
   const home = location && toPoint(location.latitude, location.longitude);
   const size = style.labelSize * 0.8 * Math.min(1, width / 540);
   const places = cities.map(({ name, latitude, longitude, side, lift }) => {
@@ -71,21 +86,29 @@ function radarMap(style: Style, { map, cities }: Region, image: RadarImage | und
     const besides = isHome ? 20 : 11;
     const distance = lift > 8 ? -5 : besides; // a label above its point starts at the point
     return {
-      name: label(style, name, x + side * distance, y + (lift > 8 ? -lift + 4 : size * 0.36 - lift), size, { anchor: side === 1 ? 'start' : 'end' }),
+      name: label(style, name, x + side * distance, y + (lift > 8 ? -lift + 4 : size * 0.36 - lift), size, {
+        anchor: side === 1 ? 'start' : 'end',
+      }),
       point: `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5"/>`,
     };
   });
   const names = places.map(({ name, point }) => name + point).join('');
   // White outlines are below all labels and points, so they do not cover the neighbours.
   const outlined = `<g stroke="#fff" stroke-width="6" stroke-linejoin="round">${names}</g>${names}`;
-  const ring = home ? `<circle cx="${home.x.toFixed(1)}" cy="${home.y.toFixed(1)}" r="11" fill="#fff" stroke="#000" stroke-width="6"/>` : '';
+  const ring = home
+    ? `<circle cx="${home.x.toFixed(1)}" cy="${home.y.toFixed(1)}" r="11" fill="#fff" stroke="#000" stroke-width="6"/>`
+    : '';
 
   const frame = `width="${width.toFixed(1)}" height="${height.toFixed(1)}" rx="${style.hasTiles ? 10 : 0}"`;
-  return `<clipPath id="${id}"><rect ${frame}/></clipPath><g transform="translate(${area.x.toFixed(1)} ${area.y.toFixed(1)})">`
+  return (
+    `<clipPath id="${id}"><rect ${frame}/></clipPath><g transform="translate(${area.x.toFixed(1)} ${area.y.toFixed(1)})">`
     + `<g clip-path="url(#${id})"><rect ${frame} fill="#fff"/>`
     + `<g transform="scale(${scale.toFixed(4)}) translate(${(-left).toFixed(2)} ${(-top).toFixed(2)})">${rain}${border}</g>`
-    + (image ? outlined + ring : label(style, noData, width / 2, height / 2 + 12, 36, { anchor: 'middle', outline: '#fff' }))
-    + `</g><rect ${frame} fill="none" stroke="#000" stroke-width="3"/></g>`;
+    + (image
+      ? outlined + ring
+      : label(style, noData, width / 2, height / 2 + 12, 36, { anchor: 'middle', outline: '#fff' }))
+    + `</g><rect ${frame} fill="none" stroke="#000" stroke-width="3"/></g>`
+  );
 }
 
 const LEGEND_HEIGHT = 36;
@@ -95,12 +118,24 @@ function legend(style: Style, { x, y, width }: Area, texts: Texts): string {
   const size = style.labelSize * 0.77;
   const shares = texts.rainLevels.map((name) => 31 + textWidth(name, size, style.family, style.labelWeight));
   const gap = (width - shares.reduce((sum, share) => sum + share, 0)) / 3;
-  return split({ x, y, width, height: LEGEND_HEIGHT }, 'columns', shares, gap).map((part, level) =>
-    `<rect x="${part.x + 1}" y="${y + 9}" width="22" height="20" fill="${RAIN_COLORS[level]}" stroke="#000" stroke-width="2"/>`
-      + label(style, texts.rainLevels[level]!, part.x + 31, y + 19 + size * 0.36, size)).join('');
+  return split({ x, y, width, height: LEGEND_HEIGHT }, 'columns', shares, gap)
+    .map(
+      (part, level) =>
+        `<rect x="${part.x + 1}" y="${y + 9}" width="22" height="20" fill="${RAIN_COLORS[level]}" stroke="#000" stroke-width="2"/>`
+        + label(style, texts.rainLevels[level]!, part.x + 31, y + 19 + size * 0.36, size),
+    )
+    .join('');
 }
 
-function radarBoard(region: Region, title: string, state: ScreenState, width: number, height: number, style: Style, texts: Texts): string[] {
+function radarBoard(
+  region: Region,
+  title: string,
+  state: ScreenState,
+  width: number,
+  height: number,
+  style: Style,
+  texts: Texts,
+): string[] {
   const { radar, weather, timeZone } = state;
   const isWide = width > 600;
   const isBar = style.title === 'bar'; // maps from edge to edge with a label in the corner
@@ -121,17 +156,35 @@ function radarBoard(region: Region, title: string, state: ScreenState, width: nu
     const part = areas[index]!;
     const time = radar ? ` ${clockParts(new Date(radar.time + minutes * 60 * 1000), timeZone, texts).time}` : '';
     const inset = style.hasTiles ? 8 : 0; // the map is wider than the text of the tile
-    const mapArea = isBar ? part : {
-      x: part.x - inset, y: part.y + LABEL_HEIGHT, width: part.width + 2 * inset, height: part.height - LABEL_HEIGHT - bottom,
-    };
-    const drawing = part.back + radarMap(style, region, image, weather.location, mapArea, `map-${index}`, texts.sources.none);
+    const mapArea = isBar
+      ? part
+      : {
+          x: part.x - inset,
+          y: part.y + LABEL_HEIGHT,
+          width: part.width + 2 * inset,
+          height: part.height - LABEL_HEIGHT - bottom,
+        };
+    const drawing =
+      part.back + radarMap(style, region, image, weather.location, mapArea, `map-${index}`, texts.sources.none);
     // The license requires the author.
-    const credit = index ? '' : label(style, 'Data: ČHMÚ, CC BY 4.0', part.x + part.width - (isBar ? 8 : 0),
-      isBar ? part.y + part.height - 10 : part.y + 32, style.labelSize * 0.6, { anchor: 'end', outline: isBar ? '#fff' : undefined });
+    const credit = index
+      ? ''
+      : label(
+          style,
+          'Data: ČHMÚ, CC BY 4.0',
+          part.x + part.width - (isBar ? 8 : 0),
+          isBar ? part.y + part.height - 10 : part.y + 32,
+          style.labelSize * 0.6,
+          { anchor: 'end', outline: isBar ? '#fff' : undefined },
+        );
     if (!isBar) return drawing + label(style, name + time, part.x, part.y + 33, style.labelSize) + credit;
     const tagWidth = textWidth(name + time, 24, style.family, style.valueWeight) + 24;
-    return drawing + rect({ x: part.x, y: part.y, width: tagWidth, height: 36 }, '#000')
-      + label(style, name + time, part.x + 12, part.y + 27, 24, { ink: '#fff', isStrong: true }) + credit;
+    return (
+      drawing
+      + rect({ x: part.x, y: part.y, width: tagWidth, height: 36 }, '#000')
+      + label(style, name + time, part.x + 12, part.y + 27, 24, { ink: '#fff', isStrong: true })
+      + credit
+    );
   };
   return [
     header,

@@ -11,4 +11,4 @@ services:
       # The container always listens on 3000; PORT in .env sets the port on the host.
       PORT: 3000
     ports:
-      - "${PORT:-3000}:3000"
+      - '${PORT:-3000}:3000'

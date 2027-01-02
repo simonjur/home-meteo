@@ -50,8 +50,12 @@ function readImageData(file: Buffer): Buffer {
     const type = file.toString('latin1', offset + 4, offset + 8);
     const content = file.subarray(offset + 8, offset + 8 + length);
     if (type === 'IHDR') {
-      const isExpected = content.readUInt32BE(0) === WIDTH && content.readUInt32BE(4) === HEIGHT
-        && content[8] === 8 && content[9] === 3 && content[12] === 0;
+      const isExpected =
+        content.readUInt32BE(0) === WIDTH
+        && content.readUInt32BE(4) === HEIGHT
+        && content[8] === 8
+        && content[9] === 3
+        && content[12] === 0;
       if (!isExpected) throw new Error('unexpected radar image format');
     }
     if (type === 'IDAT') data.push(content);
@@ -103,7 +107,10 @@ export function decodePng(file: Buffer): Uint8Array {
 export function readTar(archive: Buffer, nameEnd: string): Buffer | undefined {
   for (let offset = 0; offset + 512 <= archive.length;) {
     const field = (start: number, length: number) =>
-      archive.toString('latin1', offset + start, offset + start + length).split('\0', 1)[0]!.trim();
+      archive
+        .toString('latin1', offset + start, offset + start + length)
+        .split('\0', 1)[0]!
+        .trim();
     const size = parseInt(field(124, 12) || '0', 8);
     if (!(size >= 0)) throw new Error('broken TAR archive');
     if (field(0, 100).endsWith(nameEnd)) return archive.subarray(offset + 512, offset + 512 + size);
@@ -158,7 +165,11 @@ export function startRadar(): () => Radar | null {
   async function refresh(): Promise<void> {
     const newest = Math.floor(Date.now() / STEP_MS) * STEP_MS;
     try {
-      for (let time = newest; time >= newest - MAX_STEPS_BACK * STEP_MS && time > (latest?.time ?? 0); time -= STEP_MS) {
+      for (
+        let time = newest;
+        time >= newest - MAX_STEPS_BACK * STEP_MS && time > (latest?.time ?? 0);
+        time -= STEP_MS
+      ) {
         const stamp = new Date(time).toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '.'); // like 20261230.1230, in UTC
         const png = await download(`maxz/png_masked/pacz2gmaps3.z_max3d.${stamp}.0.png`);
         if (png) {

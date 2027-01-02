@@ -39,7 +39,11 @@ test.each([
   expect(response.status).toBe(200);
   expect(response.headers.get('content-type')).toBe(type);
   expect(response.headers.get('cache-control')).toBe(cache);
-  expect(Buffer.from(await response.arrayBuffer()).toString('latin1').startsWith(start)).toBe(true);
+  expect(
+    Buffer.from(await response.arrayBuffer())
+      .toString('latin1')
+      .startsWith(start),
+  ).toBe(true);
 });
 
 test('answers 404 to everything else', async () => {
@@ -51,14 +55,19 @@ test('answers 404 to everything else', async () => {
   expect(await response.text()).toBe('Not found');
 });
 
-test.each(['/', '/screen', '/screen.png', '/device', '/health', '/fonts/inter-700.woff2'])('does not accept a POST to %s', async (path) => {
-  expect((await post(path, '{}')).status).toBe(404);
-});
+test.each(['/', '/screen', '/screen.png', '/device', '/health', '/fonts/inter-700.woff2'])(
+  'does not accept a POST to %s',
+  async (path) => {
+    expect((await post(path, '{}')).status).toBe(404);
+  },
+);
 
 test('answers 500 when a board cannot be drawn', async () => {
   const error = new Error('broken');
   const log = vi.spyOn(console, 'error').mockImplementation(() => {});
-  getWeather.mockImplementation(() => { throw error; });
+  getWeather.mockImplementation(() => {
+    throw error;
+  });
   const response = await fetch(`${address}/screen`);
   expect(response.status).toBe(500);
   expect(response.headers.get('content-type')).toBe('text/plain; charset=utf-8');
@@ -109,7 +118,14 @@ test('tells the Kindle when to load the next image in night mode', async () => {
   expect((await load('/screen.png?w=300&h=400')).headers.get('x-next-update')).toBeNull();
   expect((await load('/age.png')).status).toBe(404);
   server.close();
-  server = createApp({ language: 'en', timeZone: 'UTC', night: { start: 720, end: 780, interval: 10 }, getWeather, getSensors: () => sensors, getRadar: () => radar });
+  server = createApp({
+    language: 'en',
+    timeZone: 'UTC',
+    night: { start: 720, end: 780, interval: 10 },
+    getWeather,
+    getSensors: () => sensors,
+    getRadar: () => radar,
+  });
   address = await listen(server);
   const response = await load('/screen.png?w=300&h=400');
   expect(response.headers.get('x-next-update')).toBe('600');

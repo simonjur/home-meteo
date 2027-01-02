@@ -13,9 +13,18 @@ export function parseLanguage(value: string | undefined): Language {
 export function clockParts(now: Date, timeZone: string, { locale }: Texts): ClockParts {
   const parts: Partial<Record<Intl.DateTimeFormatPartTypes, string>> = {};
   new Intl.DateTimeFormat('en-GB', {
-    timeZone, hourCycle: 'h23', day: '2-digit', month: '2-digit',
-    year: 'numeric', hour: '2-digit', minute: '2-digit',
-  }).formatToParts(now).forEach(({ type, value }) => { parts[type] = value; });
+    timeZone,
+    hourCycle: 'h23',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+    .formatToParts(now)
+    .forEach(({ type, value }) => {
+      parts[type] = value;
+    });
   const weekday = (length: 'long' | 'short') => {
     const name = new Intl.DateTimeFormat(locale, { timeZone, weekday: length }).format(now);
     return name.charAt(0).toUpperCase() + name.slice(1);

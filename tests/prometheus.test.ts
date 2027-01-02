@@ -24,7 +24,21 @@ test('reads a Prometheus value and ignores empty or NaN results', () => {
 
 test('fills missing sensor pressure history from the shifted online history', () => {
   const start = 1798418400;
-  const sensor = parseHistory({ data: { result: [{ values: [[start + 7 * 10800, '975'], [start + 8 * 10800, '976']] }] } }, start);
+  const sensor = parseHistory(
+    {
+      data: {
+        result: [
+          {
+            values: [
+              [start + 7 * 10800, '975'],
+              [start + 8 * 10800, '976'],
+            ],
+          },
+        ],
+      },
+    },
+    start,
+  );
   expect(sensor).toEqual([null, null, null, null, null, null, null, 975, 976]);
   const online = [980, 979, 978, 977, 976, null, 974, 973, 974];
   expect(fillHistory(sensor, 976, online, 974)).toEqual([982, 981, 980, 979, 978, null, 976, 975, 976]);
@@ -38,15 +52,21 @@ const value = (content: string) => reply({ data: { result: [{ value: [NOW / 1000
 const history = (time: number, content: string) => reply({ data: { result: [{ values: [[time, content]] }] } });
 
 test('reads every configured value and its history', async () => {
-  const urls = stubFetch((url) => (url.pathname.endsWith('query_range')
-    ? history(Number(url.searchParams.get('end')), '7')
-    : value({ in_t: '21.5', out_t: '3', hpa: '970' }[url.searchParams.get('query')!] ?? '1')));
+  const urls = stubFetch((url) =>
+    url.pathname.endsWith('query_range')
+      ? history(Number(url.searchParams.get('end')), '7')
+      : value({ in_t: '21.5', out_t: '3', hpa: '970' }[url.searchParams.get('query')!] ?? '1'),
+  );
   const getSensors = startPrometheus(OPTIONS);
   expect(getSensors()).toEqual({});
   await vi.advanceTimersByTimeAsync(0);
 
   expect(getSensors()).toEqual({
-    indoorTemperature: 21.5, outdoorTemperature: 3, outdoorMin: 1, outdoorMax: 1, pressure: 970,
+    indoorTemperature: 21.5,
+    outdoorTemperature: 3,
+    outdoorMin: 1,
+    outdoorMax: 1,
+    pressure: 970,
     pressureHistory: [...Array(8).fill(null), 7],
     temperatureHistory: [...Array(48).fill(null), 7],
     humidityHistory: undefined,
@@ -67,7 +87,12 @@ test('one failed query does not affect the others', async () => {
 });
 
 test.each([
-  ['cannot be reached', () => { throw new Error('connection refused'); }],
+  [
+    'cannot be reached',
+    () => {
+      throw new Error('connection refused');
+    },
+  ],
   ['has no data', () => reply({ data: { result: [] } })],
 ])('drops values after 10 minutes when Prometheus %s, until it works again', async (_, fail) => {
   let isDown = false;
@@ -95,12 +120,16 @@ test('reads the configured kinds of dust', async () => {
   const empty = { value: undefined, history: [] };
   expect(getSensors()).toEqual({ air: { pm1: empty, pm25: empty, pm10: empty } }); // the board stays without data
   await vi.advanceTimersByTimeAsync(0);
-  expect(getSensors()).toEqual({ air: { pm1: empty, pm25: { value: 12, history: [...Array(55).fill(null), 7.5] }, pm10: empty } });
+  expect(getSensors()).toEqual({
+    air: { pm1: empty, pm25: { value: 12, history: [...Array(55).fill(null), 7.5] }, pm10: empty },
+  });
   expect(urls).toHaveLength(2);
   // Averages of whole periods of 3 hours; the last one ends at 15:00.
   expect(Object.fromEntries(urls[1]!.searchParams)).toEqual({
-    query: 'avg_over_time((dust)[10800s:5m])', step: '10800',
-    end: String(Date.parse('2026-12-30T15:00:00Z') / 1000), start: String(Date.parse('2026-12-23T18:00:00Z') / 1000),
+    query: 'avg_over_time((dust)[10800s:5m])',
+    step: '10800',
+    end: String(Date.parse('2026-12-30T15:00:00Z') / 1000),
+    start: String(Date.parse('2026-12-23T18:00:00Z') / 1000),
   });
 
   isDown = true;
@@ -110,7 +139,9 @@ test('reads the configured kinds of dust', async () => {
 
 test('has no air quality without queries for dust', () => {
   stubFetch(() => value('1'));
-  expect(startPrometheus({ url: 'http://prometheus', dust: { pm1: '', pm25: undefined, pm10: undefined } })()).toEqual({});
+  expect(startPrometheus({ url: 'http://prometheus', dust: { pm1: '', pm25: undefined, pm10: undefined } })()).toEqual(
+    {},
+  );
 });
 
 test('ends the averages at the next period of 3 hours', () => {
@@ -119,14 +150,24 @@ test('ends the averages at the next period of 3 hours', () => {
 });
 
 test('keeps the kinds of dust apart', async () => {
-  stubFetch((url) => (url.pathname.endsWith('query_range') ? reply({ data: { result: [] } }) : value({ a: '1', b: '2', c: '3' }[url.searchParams.get('query')!]!)));
+  stubFetch((url) =>
+    url.pathname.endsWith('query_range')
+      ? reply({ data: { result: [] } })
+      : value({ a: '1', b: '2', c: '3' }[url.searchParams.get('query')!]!),
+  );
   const getSensors = startPrometheus({ url: 'http://prometheus', dust: { pm1: 'a', pm25: 'b', pm10: 'c' } });
   await vi.advanceTimersByTimeAsync(0);
   expect(getSensors().air).toMatchObject({ pm1: { value: 1 }, pm25: { value: 2 }, pm10: { value: 3 } });
 });
 
 test('keeps only numbers within the period of a history', () => {
-  const values: [number, string][] = [[90, '1'], [100, '2'], [110, 'NaN'], [120, '4'], [130, '5']];
+  const values: [number, string][] = [
+    [90, '1'],
+    [100, '2'],
+    [110, 'NaN'],
+    [120, '4'],
+    [130, '5'],
+  ];
   const result = parseHistory({ data: { result: [{ values }] } }, 100, 10, 3);
   expect(result).toEqual([2, null, 4]);
   expect(Object.keys(result)).toEqual(['0', '1', '2']); // nothing before the first or after the last point
@@ -136,12 +177,18 @@ test('asks for the charts of the last 24 hours in steps of 30 minutes, and for p
   const urls = stubFetch(() => reply({ data: { result: [] } }));
   startPrometheus({ url: 'http://prometheus', outdoorTemperature: 'out_t', outdoorHumidity: 'out_h', pressure: 'hpa' });
   await vi.advanceTimersByTimeAsync(0);
-  const ranges = urls.filter((url) => url.pathname.endsWith('query_range')).map((url) => Object.fromEntries(url.searchParams));
+  const ranges = urls
+    .filter((url) => url.pathname.endsWith('query_range'))
+    .map((url) => Object.fromEntries(url.searchParams));
   const period = { start: String(NOW / 1000 - 24 * 3600), end: String(NOW / 1000) };
   expect(ranges).toHaveLength(3);
-  expect(ranges).toEqual(expect.arrayContaining([
-    { query: 'out_t', step: '1800', ...period }, { query: 'out_h', step: '1800', ...period }, { query: 'hpa', step: '10800', ...period },
-  ]));
+  expect(ranges).toEqual(
+    expect.arrayContaining([
+      { query: 'out_t', step: '1800', ...period },
+      { query: 'out_h', step: '1800', ...period },
+      { query: 'hpa', step: '10800', ...period },
+    ]),
+  );
 });
 
 test('has the humidity history only while the current humidity is known', async () => {

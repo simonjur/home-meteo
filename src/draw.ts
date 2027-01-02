@@ -49,20 +49,36 @@ interface TextOptions {
   outline?: string; // keeps the text readable on a map
 }
 
-export function label(style: Style, content: string, x: number, y: number, size: number, options: TextOptions = {}): string {
+export function label(
+  style: Style,
+  content: string,
+  x: number,
+  y: number,
+  size: number,
+  options: TextOptions = {},
+): string {
   const { anchor = 'start', ink = '#000', max = Infinity, isStrong = false, note = '', outline } = options;
   const weight = isStrong ? style.valueWeight : style.labelWeight;
   const fitted = Math.min(size, (size * max) / textWidth(content, size, style.family, weight));
-  const text = (attributes: string) => `<text x="${round(x)}" y="${round(y)}" font-size="${round(fitted)}" font-weight="${weight}" text-anchor="${anchor}" ${attributes}>${content}</text>`;
-  return (outline ? text(`fill="${outline}" stroke="${outline}" stroke-width="5" stroke-linejoin="round"`) : '') + text(`fill="${ink}"`)
-    + (note && label(style, note, x + textWidth(content, fitted, style.family, weight) + 14, y, size * 0.66, { ink }));
+  const text = (attributes: string) =>
+    `<text x="${round(x)}" y="${round(y)}" font-size="${round(fitted)}" font-weight="${weight}" text-anchor="${anchor}" ${attributes}>${content}</text>`;
+  return (
+    (outline ? text(`fill="${outline}" stroke="${outline}" stroke-width="5" stroke-linejoin="round"`) : '')
+    + text(`fill="${ink}"`)
+    + (note && label(style, note, x + textWidth(content, fitted, style.family, weight) + 14, y, size * 0.66, { ink }))
+  );
 }
 
 // Width of a value in multiples of its font size.
 export function valueWidth(style: Style, content: string, unit: string): { digits: number; total: number } {
-  const digits = [...content].reduce((sum, char) =>
-    sum + textWidth(char, char === ',' ? COMMA_SCALE : 1, style.family, style.valueWeight), 0);
-  return { digits, total: digits + (unit ? UNIT_GAP + textWidth(unit, UNIT_SCALE, style.family, style.labelWeight) : 0) };
+  const digits = [...content].reduce(
+    (sum, char) => sum + textWidth(char, char === ',' ? COMMA_SCALE : 1, style.family, style.valueWeight),
+    0,
+  );
+  return {
+    digits,
+    total: digits + (unit ? UNIT_GAP + textWidth(unit, UNIT_SCALE, style.family, style.labelWeight) : 0),
+  };
 }
 
 // Height of the digits after they are fitted into the given width.
@@ -70,23 +86,53 @@ export const fitValue = (style: Style, content: string, unit: string, height: nu
   Math.max(1, Math.min(height, (max / valueWidth(style, content, unit).total) * style.capHeight));
 
 // Large number with a small raised unit. The height is that of the digits.
-export function value(style: Style, content: string, unit: string, x: number, baseline: number, height: number, max: number, options: TextOptions = {}): string {
+export function value(
+  style: Style,
+  content: string,
+  unit: string,
+  x: number,
+  baseline: number,
+  height: number,
+  max: number,
+  options: TextOptions = {},
+): string {
   const { anchor = 'start', ink = '#000' } = options;
   const size = fitValue(style, content, unit, height, max) / style.capHeight;
   const width = valueWidth(style, content, unit);
   const left = x - width.total * size * { start: 0, middle: 0.5, end: 1 }[anchor];
   const digits = content.replace(',', `<tspan font-size="${round(size * COMMA_SCALE)}">,</tspan>`);
-  return `<text x="${round(left)}" y="${round(baseline)}" font-size="${round(size)}" font-weight="${style.valueWeight}" fill="${ink}">${digits}</text>`
-    + (unit && label(style, unit, left + (width.digits + UNIT_GAP) * size, baseline - size * (1 - UNIT_SCALE) * style.capHeight, size * UNIT_SCALE, { ink }));
+  return (
+    `<text x="${round(left)}" y="${round(baseline)}" font-size="${round(size)}" font-weight="${style.valueWeight}" fill="${ink}">${digits}</text>`
+    + (unit
+      && label(
+        style,
+        unit,
+        left + (width.digits + UNIT_GAP) * size,
+        baseline - size * (1 - UNIT_SCALE) * style.capHeight,
+        size * UNIT_SCALE,
+        { ink },
+      ))
+  );
 }
 
-export function icon(style: Style, condition: Maybe<Condition>, x: number, y: number, size: number, isDark = false): string {
+export function icon(
+  style: Style,
+  condition: Maybe<Condition>,
+  x: number,
+  y: number,
+  size: number,
+  isDark = false,
+): string {
   const ink = isDark ? '#fff' : '#000';
   const surface = style.hasTiles ? TILE_COLOR : '#fff';
   const paper = isDark ? '#000' : surface;
-  return `<g transform="translate(${round(x)} ${round(y)}) scale(${(size / 130).toFixed(3)})">`
-    + (condition ? weatherIcon(condition, { ink, paper, isSolid: style.hasSolidIcons }) : label(style, '--', 65, 78, 40, { anchor: 'middle', ink }))
-    + '</g>';
+  return (
+    `<g transform="translate(${round(x)} ${round(y)}) scale(${(size / 130).toFixed(3)})">`
+    + (condition
+      ? weatherIcon(condition, { ink, paper, isSolid: style.hasSolidIcons })
+      : label(style, '--', 65, 78, 40, { anchor: 'middle', ink }))
+    + '</g>'
+  );
 }
 
 interface ChartOptions {
@@ -98,7 +144,12 @@ interface ChartOptions {
 }
 
 // Line of the last 24 hours. Only the highest and the lowest value have a label.
-export function chart(style: Style, values: (number | null)[], area: Area, { unit, decimals, separator, now, hasTexts = true }: ChartOptions): string {
+export function chart(
+  style: Style,
+  values: (number | null)[],
+  area: Area,
+  { unit, decimals, separator, now, hasTexts = true }: ChartOptions,
+): string {
   const { x, y, width, height } = area;
   const known = values.filter(isNumber);
   if (!known.length) return label(style, '--', x + width / 2, y + height / 2 + 12, 36, { anchor: 'middle' });
@@ -128,13 +179,24 @@ export function chart(style: Style, values: (number | null)[], area: Area, { uni
     const pointX = toX(values.lastIndexOf(number));
     const content = format(number, decimals, separator) + unit;
     const half = textWidth(content, size, style.family, style.labelWeight) / 2;
-    return `<circle cx="${round(pointX)}" cy="${round(toY(number))}" r="${round(line * 1.3)}"/>`
-      + (hasTexts ? label(style, content, Math.min(x + width - half, Math.max(x + half, pointX)), toY(number) + dy, size, { anchor: 'middle' }) : '');
+    return (
+      `<circle cx="${round(pointX)}" cy="${round(toY(number))}" r="${round(line * 1.3)}"/>`
+      + (hasTexts
+        ? label(style, content, Math.min(x + width - half, Math.max(x + half, pointX)), toY(number) + dy, size, {
+            anchor: 'middle',
+          })
+        : '')
+    );
   };
-  return `<path d="${path}" fill="none" stroke="#000" stroke-width="${round(line)}" stroke-linejoin="round" stroke-linecap="round"/>`
-    + mark(high, -12) + (low < high ? mark(low, size + 7) : '')
-    + (hasTexts ? rect({ x, y: axis, width, height: 2 }, '#000')
-      + label(style, '-24h', x, axis + size + 4, size)
-      + label(style, '-12h', x + width / 2, axis + size + 4, size, { anchor: 'middle' })
-      + label(style, now, x + width, axis + size + 4, size, { anchor: 'end' }) : '');
+  return (
+    `<path d="${path}" fill="none" stroke="#000" stroke-width="${round(line)}" stroke-linejoin="round" stroke-linecap="round"/>`
+    + mark(high, -12)
+    + (low < high ? mark(low, size + 7) : '')
+    + (hasTexts
+      ? rect({ x, y: axis, width, height: 2 }, '#000')
+        + label(style, '-24h', x, axis + size + 4, size)
+        + label(style, '-12h', x + width / 2, axis + size + 4, size, { anchor: 'middle' })
+        + label(style, now, x + width, axis + size + 4, size, { anchor: 'end' })
+      : '')
+  );
 }

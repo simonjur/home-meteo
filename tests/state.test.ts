@@ -28,18 +28,27 @@ test('takes only the missing values from the online weather', () => {
   expect(state.outdoor).toEqual({ temperature: -3, humidity: 71 });
   expect(state.weather).toMatchObject({ min: -8, max: 24.6, pressure: 1010.8 });
   expect(state.outdoorHistory?.temperature).toBe(weather.temperatureHistory);
-  expect(buildState({ ...none, weather, sensors: { temperatureHistory: [1, 2] } }).outdoorHistory?.temperature).toEqual([1, 2]);
+  expect(buildState({ ...none, weather, sensors: { temperatureHistory: [1, 2] } }).outdoorHistory?.temperature).toEqual(
+    [1, 2],
+  );
 });
 
 test('shifts the online pressure history to the sensor', () => {
   const online = { ...weather, pressure: 1010, history: [1000, 1001, 1002, 1003, 1004, 1005, 1006, 1007, 1010] };
   const pressureHistory = [...Array<null>(7).fill(null), 965, 966];
-  expect(buildState({ ...none, weather: online, sensors: { pressure: 970, pressureHistory } }).weather)
-    .toMatchObject({ pressure: 970, history: [960, 961, 962, 963, 964, 965, 966, 965, 970] });
+  expect(buildState({ ...none, weather: online, sensors: { pressure: 970, pressureHistory } }).weather).toMatchObject({
+    pressure: 970,
+    history: [960, 961, 962, 963, 964, 965, 966, 965, 970],
+  });
   // Without the online weather only the sensor remains.
   expect(buildState({ ...none, sensors: { pressure: 970 } }).weather.history).toEqual([...Array(8).fill(null), 970]);
 });
 
 test('works without any data', () => {
-  expect(buildState(none)).toMatchObject({ outdoorSource: 'none', outdoor: {}, radar: null, outdoorHistory: { temperature: [], humidity: [] } });
+  expect(buildState(none)).toMatchObject({
+    outdoorSource: 'none',
+    outdoor: {},
+    radar: null,
+    outdoorHistory: { temperature: [], humidity: [] },
+  });
 });

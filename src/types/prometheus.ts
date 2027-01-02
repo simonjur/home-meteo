@@ -1,7 +1,13 @@
 export type History = (number | null)[];
 
 export type ValueName =
-  'indoorTemperature' | 'indoorHumidity' | 'outdoorTemperature' | 'outdoorHumidity' | 'outdoorMin' | 'outdoorMax' | 'pressure';
+  | 'indoorTemperature'
+  | 'indoorHumidity'
+  | 'outdoorTemperature'
+  | 'outdoorHumidity'
+  | 'outdoorMin'
+  | 'outdoorMax'
+  | 'pressure';
 
 // Fine dust by the size of its particles in µm
 export type DustName = 'pm1' | 'pm25' | 'pm10';
@@ -15,6 +21,7 @@ export interface Dust {
 
 export type HistoryName = 'pressureHistory' | 'temperatureHistory' | 'humidityHistory';
 
-export type PrometheusValues = Record<ValueName, number | undefined> & Record<HistoryName, History | undefined> & {
-  air: Air | undefined; // undefined: no air quality board
-};
+export type PrometheusValues = Record<ValueName, number | undefined>
+  & Record<HistoryName, History | undefined> & {
+    air: Air | undefined; // undefined: no air quality board
+  };

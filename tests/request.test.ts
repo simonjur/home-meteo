@@ -6,16 +6,44 @@ const viewport = (query: string) => parseViewport(new URLSearchParams(query));
 
 test('reads all options', () => {
   expect(options('style=poster&rotate=270&board=-2&battery=82&charging=1&ip=192.168.1.20&wifi=0&age=7')).toEqual({
-    style: 'poster', rotation: 270, language: 'en', board: -2,
-    battery: { level: 82, charging: true }, network: { ip: '192.168.1.20', wifi: 0 }, age: 7,
+    style: 'poster',
+    rotation: 270,
+    language: 'en',
+    board: -2,
+    battery: { level: 82, charging: true },
+    network: { ip: '192.168.1.20', wifi: 0 },
+    age: 7,
   });
 });
 
 test.each([
-  '', 'style=other&rotate=45', 'style=modern', 'style=toString', 'style=', 'board=abc', 'board=1.5', 'board=12345678', 'board=',
-  'battery=', 'battery=101', 'battery=-1', 'battery=abc', 'charging=1',
-  'wifi=101', 'wifi=x', 'ip=', 'ip=1.2.3', 'ip=<script>', 'ip=x1.2.3.4', 'ip=1.2.3.4<b>', 'ip=1.2.3.4%0A',
-  'age=', 'age=-1', 'age=1.5', 'age=1000', 'age=<b>',
+  '',
+  'style=other&rotate=45',
+  'style=modern',
+  'style=toString',
+  'style=',
+  'board=abc',
+  'board=1.5',
+  'board=12345678',
+  'board=',
+  'battery=',
+  'battery=101',
+  'battery=-1',
+  'battery=abc',
+  'charging=1',
+  'wifi=101',
+  'wifi=x',
+  'ip=',
+  'ip=1.2.3',
+  'ip=<script>',
+  'ip=x1.2.3.4',
+  'ip=1.2.3.4<b>',
+  'ip=1.2.3.4%0A',
+  'age=',
+  'age=-1',
+  'age=1.5',
+  'age=1000',
+  'age=<b>',
 ])('ignores invalid options: %s', (query) => {
   expect(options(query)).toEqual({ style: 'tiles', rotation: 0, language: 'en' });
 });
@@ -38,7 +66,13 @@ test('accepts only reasonable image sizes', () => {
 
 test('accepts only complete and possible readings', () => {
   expect(parseReading('{"temperature":-12.5,"humidity":0,"other":1}')).toEqual({ temperature: -12.5, humidity: 0 });
-  for (const body of ['{"humidity":50}', '{"temperature":"20","humidity":50}', '{"temperature":100,"humidity":50}', 'null', '[]']) {
+  for (const body of [
+    '{"humidity":50}',
+    '{"temperature":"20","humidity":50}',
+    '{"temperature":100,"humidity":50}',
+    'null',
+    '[]',
+  ]) {
     expect(() => parseReading(body)).toThrow('temperature');
   }
   for (const body of ['{"temperature":20}', '{"temperature":20,"humidity":101}', '{"temperature":20,"humidity":-1}']) {

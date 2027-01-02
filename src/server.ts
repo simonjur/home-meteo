@@ -32,15 +32,17 @@ const server = createApp({
     latitude: env.LATITUDE,
     longitude: env.LONGITUDE,
   }),
-  getSensors: !env.PROMETHEUS_URL ? () => ({}) : startPrometheus({
-    url: env.PROMETHEUS_URL,
-    indoorTemperature: env.PROM_IN_TEMPERATURE,
-    indoorHumidity: env.PROM_IN_HUMIDITY,
-    outdoorTemperature: env.PROM_OUT_TEMPERATURE,
-    outdoorHumidity: env.PROM_OUT_HUMIDITY,
-    pressure: env.PROM_PRESSURE,
-    dust: { pm1: env.PROM_AIR_PM1, pm25: env.PROM_AIR_PM2_5, pm10: env.PROM_AIR_PM10 },
-  }),
+  getSensors: !env.PROMETHEUS_URL
+    ? () => ({})
+    : startPrometheus({
+        url: env.PROMETHEUS_URL,
+        indoorTemperature: env.PROM_IN_TEMPERATURE,
+        indoorHumidity: env.PROM_IN_HUMIDITY,
+        outdoorTemperature: env.PROM_OUT_TEMPERATURE,
+        outdoorHumidity: env.PROM_OUT_HUMIDITY,
+        pressure: env.PROM_PRESSURE,
+        dust: { pm1: env.PROM_AIR_PM1, pm25: env.PROM_AIR_PM2_5, pm10: env.PROM_AIR_PM10 },
+      }),
   // The radar covers only Czechia.
   getRadar: country.toUpperCase() === 'CZ' ? startRadar() : () => undefined,
 });

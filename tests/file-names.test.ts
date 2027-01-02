@@ -7,8 +7,9 @@ const WORDS = '[a-z0-9]+(-[a-z0-9]+)*';
 const CONVENTION = new RegExp(`^(${WORDS}/)*${WORDS}(\\.[a-z]+)?\\.ts$`);
 
 test('all TypeScript files are named like-this.ts', () => {
-  const files = globSync(['*.ts', '{src,tests}/**/*.ts'], { cwd: join(import.meta.dirname, '..') })
-    .map((file) => file.replaceAll('\\', '/'));
+  const files = globSync(['*.ts', '{src,tests}/**/*.ts'], { cwd: join(import.meta.dirname, '..') }).map((file) =>
+    file.replaceAll('\\', '/'),
+  );
   expect(files).toContain('src/server.ts');
   expect(files).toContain('tests/file-names.test.ts');
   expect(files.filter((file) => !CONVENTION.test(file))).toEqual([]);

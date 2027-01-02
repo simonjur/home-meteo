@@ -3,7 +3,12 @@ import { renderPage, renderScreen } from '../src/render.ts';
 
 test('renders without any data', () => {
   const svg = renderScreen({
-    now: new Date(), timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'none' as const,
+    now: new Date(),
+    timeZone: 'UTC',
+    indoor: {},
+    outdoor: {},
+    weather: {},
+    outdoorSource: 'none' as const,
   });
   expect(svg).not.toMatch(/NaN|undefined|Infinity/);
 });
@@ -12,7 +17,14 @@ test.each([
   [1072, 1448, 810], // full Kindle screen
   [1072, 1226, 686], // with browser bars
 ])('fits a %i x %i viewport', (width, height, units) => {
-  const state = { now: new Date(), timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'none' as const };
+  const state = {
+    now: new Date(),
+    timeZone: 'UTC',
+    indoor: {},
+    outdoor: {},
+    weather: {},
+    outdoorSource: 'none' as const,
+  };
   expect(renderScreen(state, { width, height })).toContain(`viewBox="0 0 600 ${units}"`);
 });
 
@@ -21,7 +33,14 @@ test.each([
   [1072, 1448, 90, '0 0 666 900'], // browser stays in portrait, page is rotated
   [1072, 1226, 270, '0 0 787 900'],
 ] as const)('uses the landscape layout for %i x %i rotated by %i', (width, height, rotation, viewBox) => {
-  const state = { now: new Date(), timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'none' as const };
+  const state = {
+    now: new Date(),
+    timeZone: 'UTC',
+    indoor: {},
+    outdoor: {},
+    weather: {},
+    outdoorSource: 'none' as const,
+  };
   const svg = renderScreen(state, { width, height }, { style: 'tiles', rotation, language: 'en' });
   expect(svg).toContain(`viewBox="${viewBox}"`);
   expect(svg.includes('rotate(')).toBe(rotation !== 0);
@@ -32,12 +51,27 @@ const STYLE_NAMES = ['tiles', 'poster', 'timetable'] as const;
 
 test.each(STYLE_NAMES)('%s style shows time and values in both languages', (style) => {
   const state = {
-    now: new Date('2026-12-30T12:34:00Z'), timeZone: 'UTC', indoor: { temperature: 21.6, humidity: 73 },
-    outdoor: {}, weather: { pressure: 1004.6 }, outdoorSource: 'none' as const,
+    now: new Date('2026-12-30T12:34:00Z'),
+    timeZone: 'UTC',
+    indoor: { temperature: 21.6, humidity: 73 },
+    outdoor: {},
+    weather: { pressure: 1004.6 },
+    outdoorSource: 'none' as const,
   };
   const render = (language: 'en' | 'cs') => renderScreen(state, undefined, { style, rotation: 0, language });
   const english = render('en');
-  for (const expected of ['>12:34<', '>30.12.<', '>21.6<', '>73<', '>1005<', 'Inside', 'Outside', 'Humidity', 'Pressure (hPa)']) expect(english).toContain(expected);
+  for (const expected of [
+    '>12:34<',
+    '>30.12.<',
+    '>21.6<',
+    '>73<',
+    '>1005<',
+    'Inside',
+    'Outside',
+    'Humidity',
+    'Pressure (hPa)',
+  ])
+    expect(english).toContain(expected);
   expect(english).toMatch(style === 'tiles' ? />Wed</ : />Wednesday</);
   const czech = render('cs');
   for (const expected of ['Uvnitř', 'Venku', 'Vlhkost', '>21<tspan', '>,</tspan>6<']) expect(czech).toContain(expected);
@@ -46,12 +80,29 @@ test.each(STYLE_NAMES)('%s style shows time and values in both languages', (styl
 });
 
 test('tiles are the default style', () => {
-  const state = { now: new Date(), timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'none' as const };
+  const state = {
+    now: new Date(),
+    timeZone: 'UTC',
+    indoor: {},
+    outdoor: {},
+    weather: {},
+    outdoorSource: 'none' as const,
+  };
   expect(renderScreen(state)).toBe(renderScreen(state, undefined, { style: 'tiles', rotation: 0, language: 'en' }));
 });
 
-test.each([['tiles', 'Inter', 'inter-800'], ['timetable', 'Barlow Condensed', 'barlow-600']] as const)('page of the %s style loads only its fonts', (style, family, file) => {
-  const state = { now: new Date(), timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'none' as const };
+test.each([
+  ['tiles', 'Inter', 'inter-800'],
+  ['timetable', 'Barlow Condensed', 'barlow-600'],
+] as const)('page of the %s style loads only its fonts', (style, family, file) => {
+  const state = {
+    now: new Date(),
+    timeZone: 'UTC',
+    indoor: {},
+    outdoor: {},
+    weather: {},
+    outdoorSource: 'none' as const,
+  };
   const page = renderPage(state, { style, rotation: 0, language: 'en' });
   expect(page).toContain(`font-family="${family}"`);
   expect(page).toContain(`font-family: '${family}'; font-weight: ${file.slice(-3)}; src: url(fonts/${file}.woff2)`);
@@ -59,7 +110,14 @@ test.each([['tiles', 'Inter', 'inter-800'], ['timetable', 'Barlow Condensed', 'b
 });
 
 test.each(STYLE_NAMES)('%s style shows the battery only when it is reported', (style) => {
-  const state = { now: new Date(), timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'none' as const };
+  const state = {
+    now: new Date(),
+    timeZone: 'UTC',
+    indoor: {},
+    outdoor: {},
+    weather: {},
+    outdoorSource: 'none' as const,
+  };
   const render = (battery?: { level: number; charging: boolean }) =>
     renderScreen(state, undefined, { style, rotation: 0, language: 'en', battery });
   expect(render({ level: 85, charging: false })).toContain('>85%<');
@@ -69,7 +127,14 @@ test.each(STYLE_NAMES)('%s style shows the battery only when it is reported', (s
 });
 
 test('shows address and Wi-Fi signal only when it is reported', () => {
-  const state = { now: new Date(), timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'none' as const };
+  const state = {
+    now: new Date(),
+    timeZone: 'UTC',
+    indoor: {},
+    outdoor: {},
+    weather: {},
+    outdoorSource: 'none' as const,
+  };
   const options = { style: 'poster', rotation: 0, language: 'en' } as const;
   const render = (network?: { ip?: string; wifi?: number }) => renderScreen(state, undefined, { ...options, network });
   const bars = (svg: string) => [...svg.matchAll(/width="5" height="([\d.]+)"/g)].map((match) => Number(match[1]));
@@ -81,18 +146,46 @@ test('shows address and Wi-Fi signal only when it is reported', () => {
 });
 
 test('the active board has a black dot', () => {
-  const state = { now: new Date(), timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'none' as const };
-  const dots = (board?: number) => [...renderScreen(state, undefined, { style: 'tiles', rotation: 0, language: 'en', board }).matchAll(/r="6" fill="(#\w+)"/g)].map((match) => match[1]);
+  const state = {
+    now: new Date(),
+    timeZone: 'UTC',
+    indoor: {},
+    outdoor: {},
+    weather: {},
+    outdoorSource: 'none' as const,
+  };
+  const dots = (board?: number) =>
+    [
+      ...renderScreen(state, undefined, { style: 'tiles', rotation: 0, language: 'en', board }).matchAll(
+        /r="6" fill="(#\w+)"/g,
+      ),
+    ].map((match) => match[1]);
   expect(dots(2)).toEqual(['#fff', '#000', '#fff']);
   expect(dots()).toEqual([]);
 });
 
 test('page keeps the device status in its update requests', () => {
-  const state = { now: new Date(), timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'none' as const };
+  const state = {
+    now: new Date(),
+    timeZone: 'UTC',
+    indoor: {},
+    outdoor: {},
+    weather: {},
+    outdoorSource: 'none' as const,
+  };
   const options = { style: 'poster', rotation: 90, language: 'en' } as const;
-  expect(renderPage(state, { ...options, battery: { level: 10, charging: false }, network: { ip: '192.168.1.20', wifi: 80 } }))
-    .toContain('data-options="style=poster&amp;rotate=90&amp;board=1&amp;battery=10&amp;charging=0&amp;ip=192.168.1.20&amp;wifi=80"');
-  expect(renderPage(state, { ...options, battery: { level: 10, charging: true } })).toContain('&amp;battery=10&amp;charging=1"');
+  expect(
+    renderPage(state, {
+      ...options,
+      battery: { level: 10, charging: false },
+      network: { ip: '192.168.1.20', wifi: 80 },
+    }),
+  ).toContain(
+    'data-options="style=poster&amp;rotate=90&amp;board=1&amp;battery=10&amp;charging=0&amp;ip=192.168.1.20&amp;wifi=80"',
+  );
+  expect(renderPage(state, { ...options, battery: { level: 10, charging: true } })).toContain(
+    '&amp;battery=10&amp;charging=1"',
+  );
   expect(renderPage(state, options)).toContain('data-options="style=poster&amp;rotate=90&amp;board=1"');
 });
 
@@ -101,11 +194,20 @@ test.each(STYLE_NAMES)('%s style draws all boards with and without data', (style
   const empty = { now, timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'none' as const };
   const full = {
     ...empty,
-    weather: { min: -3, max: 4, days: [{ start: Date.parse('2026-12-30'), condition: 'snow' as const, min: -5, max: 1, rain: 2.4, rainChance: null }] },
+    weather: {
+      min: -3,
+      max: 4,
+      days: [
+        { start: Date.parse('2026-12-30'), condition: 'snow' as const, min: -5, max: 1, rain: 2.4, rainChance: null },
+      ],
+    },
     outdoorHistory: { temperature: [1, null, 2, 3], humidity: [80, 80] },
   };
-  const render = (state: Parameters<typeof renderScreen>[0], board?: number, viewport?: { width: number; height: number }) =>
-    renderScreen(state, viewport, { style, rotation: 0, language: 'en', board });
+  const render = (
+    state: Parameters<typeof renderScreen>[0],
+    board?: number,
+    viewport?: { width: number; height: number },
+  ) => renderScreen(state, viewport, { style, rotation: 0, language: 'en', board });
   for (const state of [empty, full]) {
     for (const board of [1, 2, 3]) {
       for (const viewport of [undefined, { width: 1448, height: 1072 }]) {
@@ -128,15 +230,30 @@ test.each(STYLE_NAMES)('%s style draws all boards with and without data', (style
 });
 
 test.each(STYLE_NAMES)('%s style shows night mode and the age of the data', (style) => {
-  const state = { now: new Date(), timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'none' as const };
+  const state = {
+    now: new Date(),
+    timeZone: 'UTC',
+    indoor: {},
+    outdoor: {},
+    weather: {},
+    outdoorSource: 'none' as const,
+  };
   const night = { ...state, nextUpdate: 10 };
   const options = { style, rotation: 0, language: 'en', board: 1, battery: { level: 100, charging: true } } as const;
   const landscape = { width: 1448, height: 1072 };
   const age = (svg: string) => />([^<>]*)<tspan class="age">(\d+)<\/tspan>([^<]*)</.exec(svg)?.slice(1);
   expect(age(renderScreen(night, undefined, options))).toEqual(['Night mode, updated ', '0', ' min ago']);
   expect(age(renderScreen(night, undefined, { ...options, board: 2 }))).toEqual(['updated ', '0', ' min ago']); // in the title
-  expect(age(renderScreen(night, landscape, { ...options, age: 7 }))).toEqual(['Night mode, updated ', '7', ' min ago']);
-  expect(age(renderScreen(night, landscape, { ...options, language: 'cs', age: 7 }))).toEqual(['Noční režim, obnoveno před ', '7', ' min']);
+  expect(age(renderScreen(night, landscape, { ...options, age: 7 }))).toEqual([
+    'Night mode, updated ',
+    '7',
+    ' min ago',
+  ]);
+  expect(age(renderScreen(night, landscape, { ...options, language: 'cs', age: 7 }))).toEqual([
+    'Noční režim, obnoveno před ',
+    '7',
+    ' min',
+  ]);
   expect(age(renderScreen(night, undefined, { style, rotation: 0, language: 'en' }))).toBeDefined(); // also without other status
   expect(age(renderScreen(state, landscape, { ...options, age: 7 }))).toBeUndefined();
   expect(renderScreen(night, undefined, options)).toContain('data-next-update="10"');

@@ -31,15 +31,34 @@ interface LayoutCase {
 describe.each<LayoutCase>([
   { name: 'portrait-en', language: 'en', query: STATUS, boards: BOARDS },
   { name: 'landscape-cs', language: 'cs', query: 'w=1448&h=1072', boards: BOARDS },
-  { name: 'night-portrait-cs', language: 'cs', query: 'age=10', boards: ['weather', 'air'], night: { start: 0, end: 0, interval: 15 } },
-  { name: 'night-landscape-en', language: 'en', query: 'w=1448&h=1072&age=10', boards: ['weather', 'air'], night: { start: 0, end: 0, interval: 15 } },
+  {
+    name: 'night-portrait-cs',
+    language: 'cs',
+    query: 'age=10',
+    boards: ['weather', 'air'],
+    night: { start: 0, end: 0, interval: 15 },
+  },
+  {
+    name: 'night-landscape-en',
+    language: 'en',
+    query: 'w=1448&h=1072&age=10',
+    boards: ['weather', 'air'],
+    night: { start: 0, end: 0, interval: 15 },
+  },
 ] satisfies LayoutCase[])('$name', ({ name, language, query, boards, night }) => {
   let server: Server;
   let address: string;
 
   beforeAll(async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: NOW });
-    server = createApp({ language, timeZone: 'Europe/Prague', night, getWeather: () => weather, getSensors: () => sensors, getRadar: () => radar });
+    server = createApp({
+      language,
+      timeZone: 'Europe/Prague',
+      night,
+      getWeather: () => weather,
+      getSensors: () => sensors,
+      getRadar: () => radar,
+    });
     address = await listen(server);
   });
 
@@ -49,29 +68,34 @@ describe.each<LayoutCase>([
     vi.useRealTimers();
   });
 
-  test.each(['tiles', 'poster', 'timetable'].flatMap((style) => boards.map((board) => ({ style, board, number: BOARDS.indexOf(board) + 1 }))))(
-    '$style $board', async ({ style, board, number }) => {
-      const response = await fetch(`${address}/screen.png?style=${style}&board=${number}&${query}`);
-      expect(response.status).toBe(200);
-      const png = Buffer.from(await response.arrayBuffer());
+  test.each(
+    ['tiles', 'poster', 'timetable'].flatMap((style) =>
+      boards.map((board) => ({ style, board, number: BOARDS.indexOf(board) + 1 })),
+    ),
+  )('$style $board', async ({ style, board, number }) => {
+    const response = await fetch(`${address}/screen.png?style=${style}&board=${number}&${query}`);
+    expect(response.status).toBe(200);
+    const png = Buffer.from(await response.arrayBuffer());
 
-      const file = `${name}-${style}-${board}.png`;
-      const expectedFile = join(EXPECTED, file);
-      if (UPDATE) {
-        writeFileSync(expectedFile, png);
-        return;
-      }
-      expect(existsSync(expectedFile), `missing ${expectedFile}, run "npm run test:update-layout"`).toBe(true);
+    const file = `${name}-${style}-${board}.png`;
+    const expectedFile = join(EXPECTED, file);
+    if (UPDATE) {
+      writeFileSync(expectedFile, png);
+      return;
+    }
+    expect(existsSync(expectedFile), `missing ${expectedFile}, run "npm run test:update-layout"`).toBe(true);
 
-      const actual = decodePng(png);
-      const expected = decodePng(readFileSync(expectedFile));
-      const isSameSize = actual.width === expected.width && actual.height === expected.height;
-      const differences = isSameSize ? countDifferences(actual, expected) : Infinity;
-      if (differences > MAX_DIFFERENT_PIXELS) {
-        mkdirSync(ACTUAL, { recursive: true });
-        writeFileSync(join(ACTUAL, file), png);
-      }
-      expect(differences, `different pixels, compare tests/layout/actual/${file} with expected/${file}`)
-        .toBeLessThanOrEqual(MAX_DIFFERENT_PIXELS);
-    });
+    const actual = decodePng(png);
+    const expected = decodePng(readFileSync(expectedFile));
+    const isSameSize = actual.width === expected.width && actual.height === expected.height;
+    const differences = isSameSize ? countDifferences(actual, expected) : Infinity;
+    if (differences > MAX_DIFFERENT_PIXELS) {
+      mkdirSync(ACTUAL, { recursive: true });
+      writeFileSync(join(ACTUAL, file), png);
+    }
+    expect(
+      differences,
+      `different pixels, compare tests/layout/actual/${file} with expected/${file}`,
+    ).toBeLessThanOrEqual(MAX_DIFFERENT_PIXELS);
+  });
 });

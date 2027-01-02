@@ -16,10 +16,17 @@ const pathOf = (name: string) => fileURLToPath(new URL(`./fonts/${name}`, import
 export const TTF_FILES = FONTS.map(({ file }) => pathOf(`${file}.ttf`));
 
 // Web fonts by their address on the server.
-export const WEB_FONTS = new Map(FONTS.map(({ file }) => [`/fonts/${file}.woff2`, readFileSync(pathOf(`${file}.woff2`))]));
+export const WEB_FONTS = new Map(
+  FONTS.map(({ file }) => [`/fonts/${file}.woff2`, readFileSync(pathOf(`${file}.woff2`))]),
+);
 
-export const fontCss = (family: FontFamily) => FONTS.filter((font) => font.family === family).map(({ file, weight }) =>
-  `@font-face { font-family: '${family}'; font-weight: ${weight}; src: url(fonts/${file}.woff2) format('woff2'); }`).join('\n');
+export const fontCss = (family: FontFamily) =>
+  FONTS.filter((font) => font.family === family)
+    .map(
+      ({ file, weight }) =>
+        `@font-face { font-family: '${family}'; font-weight: ${weight}; src: url(fonts/${file}.woff2) format('woff2'); }`,
+    )
+    .join('\n');
 
 // Widths of all characters relative to the font size, from the tables of a TTF file.
 function readWidths(file: Buffer): Map<number, number> {
@@ -29,7 +36,8 @@ function readWidths(file: Buffer): Map<number, number> {
   }
   const unitsPerEm = file.readUInt16BE(tables.get('head')! + 18);
   const metricCount = file.readUInt16BE(tables.get('hhea')! + 34);
-  const widthOf = (glyph: number) => file.readUInt16BE(tables.get('hmtx')! + Math.min(glyph, metricCount - 1) * 4) / unitsPerEm;
+  const widthOf = (glyph: number) =>
+    file.readUInt16BE(tables.get('hmtx')! + Math.min(glyph, metricCount - 1) * 4) / unitsPerEm;
 
   // All four files have the characters in a subtable of format 4, which lists ranges.
   const cmap = tables.get('cmap')!;
@@ -51,7 +59,9 @@ function readWidths(file: Buffer): Map<number, number> {
   return widths;
 }
 
-const WIDTHS = new Map(FONTS.map(({ file, family, weight }) => [`${family} ${weight}`, readWidths(readFileSync(pathOf(`${file}.ttf`)))]));
+const WIDTHS = new Map(
+  FONTS.map(({ file, family, weight }) => [`${family} ${weight}`, readWidths(readFileSync(pathOf(`${file}.ttf`)))]),
+);
 
 export function textWidth(content: string, size: number, family: FontFamily, weight: number): number {
   const widths = WIDTHS.get(`${family} ${weight}`);

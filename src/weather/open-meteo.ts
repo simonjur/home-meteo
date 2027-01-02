@@ -51,9 +51,7 @@ export function parseForecast(data: Forecast): Weather {
   const history: (number | null)[] = [];
   for (let hoursAgo = 24; hoursAgo >= 0; hoursAgo -= 3) {
     history.push(
-      hoursAgo === 0
-        ? current.surface_pressure
-        : at(hourly.surface_pressure, current.time - hoursAgo * HOUR)
+      hoursAgo === 0 ? current.surface_pressure : at(hourly.surface_pressure, current.time - hoursAgo * HOUR),
     );
   }
 
@@ -90,16 +88,18 @@ export function parseForecast(data: Forecast): Weather {
 
 export const openMeteo: WeatherProvider = {
   async load({ latitude, longitude }, timeZone) {
-    return parseForecast(await getJson<Forecast>('https://api.open-meteo.com/v1/forecast', {
-      latitude: String(latitude),
-      longitude: String(longitude),
-      current: 'temperature_2m,relative_humidity_2m,surface_pressure,weather_code,is_day',
-      hourly: 'temperature_2m,relative_humidity_2m,surface_pressure,weather_code,is_day',
-      daily: 'weather_code,temperature_2m_min,temperature_2m_max,precipitation_sum,precipitation_probability_max',
-      timezone: timeZone, // for the start of the days; times are still in UTC
-      past_days: '1',
-      forecast_days: '6',
-      timeformat: 'unixtime',
-    }));
+    return parseForecast(
+      await getJson<Forecast>('https://api.open-meteo.com/v1/forecast', {
+        latitude: String(latitude),
+        longitude: String(longitude),
+        current: 'temperature_2m,relative_humidity_2m,surface_pressure,weather_code,is_day',
+        hourly: 'temperature_2m,relative_humidity_2m,surface_pressure,weather_code,is_day',
+        daily: 'weather_code,temperature_2m_min,temperature_2m_max,precipitation_sum,precipitation_probability_max',
+        timezone: timeZone, // for the start of the days; times are still in UTC
+        past_days: '1',
+        forecast_days: '6',
+        timeformat: 'unixtime',
+      }),
+    );
   },
 };

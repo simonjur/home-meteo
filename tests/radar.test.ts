@@ -42,12 +42,19 @@ test('reads radar images', () => {
     return Buffer.concat([length, Buffer.from(type), data, Buffer.alloc(4)]);
   };
   const header = Buffer.from([0, 0, 680 >> 8, 680 & 255, 0, 0, 460 >> 8, 460 & 255, 8, 3, 0, 0, 0]);
-  const png = Buffer.concat([Buffer.alloc(8), chunk('IHDR', header), chunk('IDAT', deflateSync(rows)), chunk('IEND', Buffer.alloc(0))]);
+  const png = Buffer.concat([
+    Buffer.alloc(8),
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(rows)),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
   const pixels = decodePng(png);
   expect(pixels.every((value, index) => value === pixel(index % 680, Math.floor(index / 680)))).toBe(true);
   const broken = Buffer.from(rows);
   broken[681] = 5;
-  expect(() => decodePng(Buffer.concat([Buffer.alloc(8), chunk('IHDR', header), chunk('IDAT', deflateSync(broken))]))).toThrow('unknown PNG filter');
+  expect(() =>
+    decodePng(Buffer.concat([Buffer.alloc(8), chunk('IHDR', header), chunk('IDAT', deflateSync(broken))])),
+  ).toThrow('unknown PNG filter');
   header[9] = 2;
   expect(() => decodePng(Buffer.concat([Buffer.alloc(8), chunk('IHDR', header)]))).toThrow('format');
 
@@ -71,21 +78,38 @@ test('turns radar colors into a map', () => {
   const { x, y } = toImagePoint(49.658, 13.818);
   expect([Math.round(x), Math.round(y)]).toEqual([183, 285]);
 
-  const state = { now: new Date(), timeZone: 'UTC', indoor: {}, outdoor: {}, weather: {}, outdoorSource: 'none' as const };
+  const state = {
+    now: new Date(),
+    timeZone: 'UTC',
+    indoor: {},
+    outdoor: {},
+    weather: {},
+    outdoorSource: 'none' as const,
+  };
   const image = ['M1 1h1v1h-1z', '', '', ''];
   const options = { style: 'poster', rotation: 0, language: 'en' } as const;
-  for (const viewport of [undefined, { width: 1448, height: 1072 }]) for (const [board, title, city] of [[4, 'Radar: Local', 'Svitavy'], [5, 'Radar: Czechia', 'Ostrava']] as const) {
-    const svg = renderScreen({ ...state, radar: { time: Date.parse('2026-12-31T10:05Z'), now: image, inAnHour: image } }, viewport, { ...options, board });
-    expect(svg).toContain(title);
-    expect(svg).toContain(city);
-    expect(svg).toContain('ČHMÚ, CC BY 4.0'); // required by the license
-    expect(svg).toContain('10:05');
-    expect(svg).toContain('11:05');
-    expect(svg).not.toMatch(/NaN|undefined|No data/);
-    expect(renderScreen({ ...state, radar: null }, viewport, { ...options, board })).toContain('No data');
-  }
+  for (const viewport of [undefined, { width: 1448, height: 1072 }])
+    for (const [board, title, city] of [
+      [4, 'Radar: Local', 'Svitavy'],
+      [5, 'Radar: Czechia', 'Ostrava'],
+    ] as const) {
+      const svg = renderScreen(
+        { ...state, radar: { time: Date.parse('2026-12-31T10:05Z'), now: image, inAnHour: image } },
+        viewport,
+        { ...options, board },
+      );
+      expect(svg).toContain(title);
+      expect(svg).toContain(city);
+      expect(svg).toContain('ČHMÚ, CC BY 4.0'); // required by the license
+      expect(svg).toContain('10:05');
+      expect(svg).toContain('11:05');
+      expect(svg).not.toMatch(/NaN|undefined|No data/);
+      expect(renderScreen({ ...state, radar: null }, viewport, { ...options, board })).toContain('No data');
+    }
   // Without radar there are only three boards.
-  expect(renderScreen(state, undefined, { ...options, board: 4 })).toBe(renderScreen(state, undefined, { ...options, board: 1 }));
+  expect(renderScreen(state, undefined, { ...options, board: 4 })).toBe(
+    renderScreen(state, undefined, { ...options, board: 1 }),
+  );
 });
 
 const MINUTE = 60 * 1000;
@@ -125,7 +149,8 @@ test('loads the newest image with its forecast and then each new one', async () 
   expect(levels(radar?.now)).toEqual([true, false, false, false]);
   expect(levels(radar?.inAnHour)).toEqual([false, false, false, true]);
   expect(urls.map((url) => url.pathname.split('/').at(-1))).toEqual([
-    'pacz2gmaps3.z_max3d.20261230.1230.0.png', 'pacz2gmaps3.fct_z_max.20261230.1230.ft60s10.tar',
+    'pacz2gmaps3.z_max3d.20261230.1230.0.png',
+    'pacz2gmaps3.fct_z_max.20261230.1230.ft60s10.tar',
   ]);
 
   // Not before the image is expected to be published, 75 seconds after its time
@@ -137,7 +162,9 @@ test('loads the newest image with its forecast and then each new one', async () 
 
 test('uses an older image until the newest is published', async () => {
   let isPublished = false;
-  stubFetch((url) => (url.pathname.includes('.1230.') && !isPublished ? failWith(404) : reply(isForecast(url) ? STORM : LIGHT)));
+  stubFetch((url) =>
+    url.pathname.includes('.1230.') && !isPublished ? failWith(404) : reply(isForecast(url) ? STORM : LIGHT),
+  );
   const getRadar = startRadar();
   await vi.advanceTimersByTimeAsync(0);
   expect(getRadar()?.time).toBe(NOW - 8 * MINUTE);
